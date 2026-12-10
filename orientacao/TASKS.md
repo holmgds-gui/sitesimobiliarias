@@ -61,7 +61,7 @@ Branch: <nome>   Commits: <hashes>
 
 ## T2 — Tour: câmera não pode encarar parede
 - dono: B
-- status: review (coberta pela T3: ver handoff/T3.md)
+- status: done (coberta pela T3)
 - branch: tarefa/T2-camera-parede
 - depende de: T1 (para validar; pode começar a investigar antes)
 - pode alterar: `site-sobrado/src/App.jsx` (só `percorrer`, `trajeto` e funções auxiliares da câmera), `site-sobrado/src/caminho.js`, `orientacao/handoff/T2.md`, status de T2 neste arquivo
@@ -79,10 +79,61 @@ Branch: <nome>   Commits: <hashes>
 
 ## T3 — Tour guiado pela rolagem do mouse (pedido direto do dono, 10/12/2026)
 - dono: B
-- status: review
+- status: done (merge 417ea8b, no ar na versão 8a21e408)
 - branch: tarefa/T3-tour-scroll (sai de tarefa/T2-camera-parede e inclui o rascunho dela)
 - depende de: T1
 - pode alterar: `site-sobrado/src/tour.js` (novo), `site-sobrado/src/App.jsx`, `site-sobrado/src/dados.js` (só o texto da 1ª parada), `orientacao/handoff/T3.md`, status de T2/T3 neste arquivo
 - foge do escopo da T2: o dono pediu para a pessoa não mover a câmera livremente no tour; a rolagem do mouse (ou o dedo) leva a câmera pelo caminho, como um drone, sem atravessar paredes
 - NÃO tocar: `cameras.json`, `Cena.jsx`, `Secoes.jsx`, `styles.css`, `public/`, `blender/`, `gravar_apresentacao.py`, `ferramentas/`
 - validação: `npm run build`; `gravar_apresentacao.py` + `ferramentas/paredes.py`; gravação só com a roda do mouse → 0 trechos
+
+---
+# Fase atual: fotos verticais para o celular (10/12/2026)
+Problema: as fotos do tour são 1920×1080. No celular em pé, o site corta as laterais e mostra só ~30° de largura. A Sala de estar vira parede lisa.
+Solução: para cada câmera, uma foto vertical com o mesmo olho e alvo e um fov vertical maior. Fórmula única, usada no Blender e no site:
+`fovRetrato = min(80, 2·atan(tan(fov/2)·16/9))` em graus (fov = o vertical de `cameras.json`). Exemplos: 60 → 80, 35 → 58,6.
+
+## T4 — Blender: modo `retrato` no render_ambientes.py
+- dono: AG
+- status: todo
+- branch: tarefa/T4-retrato-render
+- depende de: —
+- pode alterar: `blender/render_ambientes.py`, `orientacao/handoff/T4.md`, status de T4 neste arquivo
+- NÃO tocar: `site-sobrado/` (exceto gerar os jpg em `site-sobrado/public/ambientes/retrato/`), `cameras.json`, `sobrado.blend` (não salvar o .blend)
+- comportamento esperado:
+  - Novo modo: `F:\Blender\blender.exe -b blender\sobrado.blend -P blender\render_ambientes.py -- retrato [ids] [--amostras 192]`.
+  - Igual ao modo `fotos` (andares, exposição, mirar), mas com resolução 1080×1920 e fov = fovRetrato (fórmula acima).
+  - Saída: `site-sobrado/public/ambientes/retrato/<id>.jpg`. Pule os ids `planta-*` e `suite-master-andar`.
+  - Copie também cada jpg para `blender/renders_originais/retrato/` (originais, para a IA da T6).
+  - Atualize o comentário de uso no topo do script com a linha do modo novo.
+- validação:
+  1. Rode só `retrato sala-de-estar --amostras 64` e confira: o arquivo existe e tem 1080×1920 (`python -c "from PIL import Image; print(Image.open(r'site-sobrado/public/ambientes/retrato/sala-de-estar.jpg').size)"` no python do venv do ComfyUI).
+  2. Rode todos com `--amostras 192` (demora; pode rodar em segundo plano). Liste os arquivos e os tempos no handoff.
+  - Faça commit dos jpg de `public/ambientes/retrato/` na branch. Os originais em `blender/` ficam fora do git, se o .gitignore já os exclui.
+
+## T5 — Site: usar as fotos verticais no celular em pé
+- dono: B
+- status: todo
+- branch: tarefa/T5-retrato-site
+- depende de: T4 (pode começar com a sala-de-estar da validação 1 da T4)
+- pode alterar: `site-sobrado/src/App.jsx`, `site-sobrado/src/dados.js` (um helper de foto/fov, se preciso), `orientacao/handoff/T5.md`, status de T5
+- NÃO tocar: `tour.js` (só se for indispensável; explique no handoff), `cameras.json`, `Cena.jsx`, `public/`, `blender/`
+- comportamento esperado:
+  - Tela em pé (`innerHeight > innerWidth`, decidido ao abrir o tour): cada parada usa o fovRetrato e a foto `/ambientes/retrato/<id>.jpg`. Vale para as `PARADAS` do tour por scroll e para o `voarFoto` do Explorar.
+  - Tela deitada: igual a hoje.
+  - Se a foto vertical não existir (404), cai na horizontal.
+  - A foto vertical tem que encaixar no 3D (mesmo olho, alvo e fov).
+- validação: `npm run build`. Grave com `gravar_apresentacao.py` (que já emula celular em pé) e rode `ferramentas/paredes.py` → 0 trechos (a Sala de estar era o último). Cole a saída no handoff.
+
+## T6 — IA de realismo nas fotos verticais
+- dono: AG
+- status: todo
+- branch: tarefa/T6-retrato-ia
+- depende de: T4
+- pode alterar: `site-sobrado/public/ambientes/retrato/*.jpg`, `D:\Claude\ComfyUI\rodar_retrato.sh` (novo, fora do git), `orientacao/handoff/T6.md`, status de T6
+- NÃO tocar: `realismo.py`, `site-sobrado/src/`, as fotos horizontais
+- comportamento esperado:
+  - Copie `D:\Claude\ComfyUI\rodar_ambientes.sh` para `rodar_retrato.sh`, trocando a entrada por `blender/renders_originais/retrato` e a saída por `blender/ia/retrato`.
+  - Rode-o (~10 min por foto, em segundo plano). Converta cada png para jpg qualidade 85, com o mesmo nome, em `public/ambientes/retrato/`.
+  - Depois, feche o ComfyUI pelo PID (o `kill $SRV` não fecha): `taskkill //F //IM python.exe` só se não houver outro python seu rodando.
+- validação: para 3 fotos (sala-de-estar, cozinha, suite-master), monte uma imagem lado a lado (original | IA) em `gravacoes/T6_comparacao.png` e diga no handoff se a IA melhorou ou deformou algo (móveis, linhas retas). Se deformou, não troque aquela foto.

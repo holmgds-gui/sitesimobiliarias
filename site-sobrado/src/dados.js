@@ -99,7 +99,9 @@ export const checarRetratos = () => Promise.all(CAMERAS.map((c) => fetch(fotoUrl
   .then((ids) => new Set(ids.filter(Boolean)))
 export const idDe = (nome) => nome.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/ /g, '-')
 // where walks into the house start and end (three.js coords, eye height): the front walk by the street, and the pool deck
-export const ENTRADAS = [[13, 1.55, 0], CAMS['piscina-e-deck'].eye]
+// the street entrance stands in front of the open bay of the garage (blender x 27.5, y 11.8), so the walk goes
+// straight in instead of along the closed wooden garage door
+export const ENTRADAS = [[12.5, 1.55, -4.3], CAMS['piscina-e-deck'].eye]
 export const FOTO_VISTA = { aerea: 'vista-aerea', fachada: 'vista-fachada', rua: 'vista-rua', piscina: 'vista-piscina' }
 // fora da soma de área interna
 export const AREA_EXTERNA = ['Jardim', 'Piscina e Deck']

@@ -4,7 +4,7 @@ import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three
 import { ToneMappingMode } from 'postprocessing'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { carregarMapa, rota } from './caminho'
+import { carregarMapa, rota, visivel } from './caminho'
 import { Ceu, House, Pins, Sun } from './Cena'
 import { ChamadaTour, Contato, Ficha, Galeria, Icon, Lightbox, Localizacao, OImovel, Plantas, Rodape, Simulador } from './Secoes'
 import { CAMS, DESC, ENTRADAS, FOTO_VISTA, IMOVEL, MODES, SEM_INTERIOR, TIMES, TOUR, VIEWS, VIEW_LABELS, brl, idDe, m2, zap } from './dados'
@@ -112,7 +112,7 @@ export default function App() {
     requestAnimationFrame(passo)
   }
   // move the camera along points: 'andar' looks where it walks, 'voo' keeps turning towards the destination's target
-  const percorrer = (pts, alvoF, fovF, estilo, id) => new Promise((fim) => {
+  const percorrer = (pts, alvoF, fovF, estilo, id, g = null) => new Promise((fim) => {
     const c = cam.current, cc = c.camera
     pts = pts.filter((p, i) => !i || p.distanceTo(pts[i - 1]) > 0.02)
     if (pts.length < 2) { cc.fov = fovF; cc.updateProjectionMatrix(); return fim(true) }
@@ -129,8 +129,13 @@ export default function App() {
       const olho = curva.getPointAt(s)
       let quer
       if (estilo === 'andar') {
-        // aim 3 m ahead along the walk (past the end: along the final view), so a turn at a door looks through it, not at the wall
-        const u = s + 3 / L
+        // aim at the farthest point of the walk still in sight (1-5 m ahead): a fixed distance put the aim behind the
+        // jamb right after a door or up a stairwell, so the eye stared at the wall. Past the end: along the final view
+        let u = s + 3 / L
+        if (g && u <= 1) {
+          u = s + 1 / L
+          for (let m = 1.5; m <= 5; m += 0.5) { const v = s + m / L; if (v > 1 || !visivel(g, olho, curva.getPointAt(v))) break; u = v }
+        }
         quer = (u <= 1 ? curva.getPointAt(u) : pts[pts.length - 1].clone().addScaledVector(dirF, (u - 1) * L)).sub(olho); quer.y *= 0.3
         if (quer.lengthSq() < 1e-6) quer.copy(dirF)
         quer.normalize().lerp(dir0, 1 - sm(0, 0.18, s)).normalize().lerp(dirF, sm(0.6, 1, s)).normalize()
@@ -160,7 +165,7 @@ export default function App() {
     const porta = ENTRADAS.map(V).sort((a, b) => plano(a, estava ? ate : de) - plano(b, estava ? ate : de))[0]
     if (estava && dentro) {
       const r = g && rota(g, de, ate)
-      return r ? percorrer(r, alvo, fov, 'andar', id) : percorrer([de, ate], alvo, fov, 'voo', id)
+      return r ? percorrer(r, alvo, fov, 'andar', id, g) : percorrer([de, ate], alvo, fov, 'voo', id)
     }
     if (!estava && dentro) {
       if (modoRef.current !== 'casa') { // cut-away plan: drop straight into the room, the roof comes back on landing
@@ -171,12 +176,12 @@ export default function App() {
       if (!r) return percorrer([de, ate], alvo, fov, 'voo', id)
       aoEntrar?.()
       if (!(await percorrer([de, cima(porta, 6), cima(porta, 1.5), porta], r[Math.min(2, r.length - 1)], 35, 'voo', id))) return false
-      return percorrer(r, alvo, fov, 'andar', id)
+      return percorrer(r, alvo, fov, 'andar', id, g)
     }
     if (estava && !dentro) {
       if (modo !== 'casa') return percorrer([de, cima(de, 2.5), cima(de, 9), ate], alvo, fov, 'voo', id) // rise out of the cut
       const r = g && rota(g, de, porta)
-      if (r && !(await percorrer(r, cima(ate, -ate.y + 1.55), 35, 'andar', id))) return false
+      if (r && !(await percorrer(r, cima(ate, -ate.y + 1.55), 35, 'andar', id, g))) return false
       return percorrer([c.getPosition(new THREE.Vector3()), cima(porta, 3), ate], alvo, fov, 'voo', id)
     }
     // outside to outside: arc around the house above the roofs instead of a straight line through it

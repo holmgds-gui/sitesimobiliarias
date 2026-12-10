@@ -125,6 +125,17 @@ function reto(g, a, b) {
   return true
 }
 
+// can an eye at a see an eye at b? the floor between them must be walkable at about the interpolated height
+// (walls, furniture and the stairwell's sides break the line); sampled every 10 cm
+export function visivel(g, a, b) {
+  const passos = Math.ceil(a.distanceTo(b) / 0.1)
+  for (let s = 1; s < passos; s++) {
+    const p = a.clone().lerp(b, s / passos), c = celula(g, p.x + 15, 7.5 - p.z), chao = (p.y - OLHO) * 100
+    if (c < 0 || ![0, 1].some((k) => { const h = alt(g, c * 2 + k); return h >= 0 && Math.abs(h - chao) < 25 })) return false
+  }
+  return true
+}
+
 // eye positions (three.js) from one eye to another along the floor, or null when there is no route
 export function rota(g, de, ate) {
   const a = noPerto(g, de), b = noPerto(g, ate)

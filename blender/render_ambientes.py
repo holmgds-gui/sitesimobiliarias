@@ -2,7 +2,8 @@
 # so the site can fade from the live 3D into the photo. Cameras live in site-sobrado/src/cameras.json (three.js coords).
 #   blender -b sobrado.blend -P render_ambientes.py -- previa              (4 corner candidates per room, small)
 #   blender -b sobrado.blend -P render_ambientes.py -- fotos [id ...] [--amostras 192]
-import bpy, json, math, os, sys, time
+#   blender -b sobrado.blend -P render_ambientes.py -- retrato [id ...] [--amostras 192]
+import bpy, json, math, os, shutil, sys, time
 from mathutils import Vector
 
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
@@ -61,6 +62,9 @@ def slug(n):
     import unicodedata
     return ''.join(c for c in unicodedata.normalize('NFD', n.lower()) if unicodedata.category(c) != 'Mn').replace(' ', '-')
 
+def fov_retrato(fov):
+    return min(80.0, 2 * math.degrees(math.atan(math.tan(math.radians(fov) / 2) * 16 / 9)))
+
 if modo == 'previa':
     pasta = os.path.join(AQUI, 'previas'); os.makedirs(pasta, exist_ok=True)
     s.cycles.samples = 12; s.render.resolution_x, s.render.resolution_y = 400, 225
@@ -76,16 +80,26 @@ if modo == 'previa':
         print('PREVIA', nome, flush=True)
 else:
     cams = json.load(open(CAMERAS, encoding='utf-8'))
-    pasta = args[args.index('--saida') + 1] if '--saida' in args else os.path.join(SITE, 'public', 'ambientes'); os.makedirs(pasta, exist_ok=True)
-    s.cycles.samples = amostras; s.render.resolution_x, s.render.resolution_y = 1920, 1080
+    retrato = modo == 'retrato'
+    default_pasta = os.path.join(SITE, 'public', 'ambientes', 'retrato') if retrato else os.path.join(SITE, 'public', 'ambientes')
+    pasta = args[args.index('--saida') + 1] if '--saida' in args else default_pasta; os.makedirs(pasta, exist_ok=True)
+    orig = os.path.join(AQUI, 'renders_originais', 'retrato') if retrato else None
+    if orig: os.makedirs(orig, exist_ok=True)
+    s.cycles.samples = amostras
+    s.render.resolution_x, s.render.resolution_y = (1080, 1920) if retrato else (1920, 1080)
     exp0 = s.view_settings.exposure
     for c in cams:
-        if pedidos and c['id'] not in pedidos: continue
+        cid = c['id']
+        if pedidos and cid not in pedidos: continue
+        if retrato and (cid.startswith('planta-') or cid == 'suite-master-andar'): continue
         t0 = time.time()
         andares(c.get('modo', 'casa'))
         s.view_settings.exposure = exp0 + c.get('exposicao', 0)
-        mirar(t2b(c['eye']), t2b(c['alvo']), c['fov'])
-        s.render.filepath = os.path.join(pasta, c['id'] + '.jpg')
+        fov = fov_retrato(c['fov']) if retrato else c['fov']
+        mirar(t2b(c['eye']), t2b(c['alvo']), fov)
+        destino = os.path.join(pasta, cid + '.jpg')
+        s.render.filepath = destino
         bpy.ops.render.render(write_still=True)
-        print(f"FOTO {c['id']}: {time.time() - t0:.0f}s", flush=True)
+        if orig: shutil.copy2(destino, os.path.join(orig, cid + '.jpg'))
+        print(f"FOTO {cid}: {time.time() - t0:.0f}s", flush=True)
     andares('casa'); s.view_settings.exposure = exp0

@@ -95,7 +95,7 @@ Solução: para cada câmera, uma foto vertical com o mesmo olho e alvo e um fov
 
 ## T4 — Blender: modo `retrato` no render_ambientes.py
 - dono: AG
-- status: todo
+- status: review
 - branch: tarefa/T4-retrato-render
 - depende de: —
 - pode alterar: `blender/render_ambientes.py`, `orientacao/handoff/T4.md`, status de T4 neste arquivo

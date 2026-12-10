@@ -8,7 +8,7 @@ export const IMOVEL = {
   bairro: 'Jardim das Acácias', // exemplo: troque pelo bairro real
   cidade: 'Sua cidade',
   status: 'Lançamento',
-  resumo: 'Sobrado contemporâneo com pé-direito duplo, jardim suspenso e piscina, em terreno de 30 × 15 m.',
+  resumo: 'Pé-direito duplo, jardim suspenso e piscina em dois pavimentos integrados.',
   preco: 1890000, // valor de exemplo para o simulador; troque pelo real
   terreno: 450,
   suites: 4,
@@ -32,22 +32,18 @@ export const brl = (n) => n.toLocaleString('pt-BR', { style: 'currency', currenc
 export const m2 = (n) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
 
 export const DIFERENCIAIS = [
-  ['pe', 'Pé-direito duplo', 'Sala de estar com 5,8 m de altura e vista para o escritório.'],
-  ['piscina', 'Piscina com deck', 'Piscina em L com deck de madeira e espreguiçadeiras.'],
-  ['gourmet', 'Área gourmet', 'Ilha com cooktop e mesa, aberta para a piscina.'],
-  ['folha', 'Jardim suspenso', 'Jardim no andar de cima, sobre a garagem.'],
-  ['cama', '4 suítes', 'Três no andar superior, uma no térreo. Master com closet.'],
-  ['carro', '3 vagas cobertas', 'Garagem coberta com acesso direto à casa.'],
+  ['pe', 'Pé-direito duplo', 'Sala de estar com 5,8 m de altura e vista do escritório.'],
+  ['piscina', 'Piscina e deck', 'Piscina em L com deck de madeira ao lado do gourmet.'],
+  ['gourmet', 'Área gourmet', 'Ilha com cooktop e mesa integrada à área externa.'],
+  ['folha', 'Jardim suspenso', 'Área verde no pavimento superior, sobre a garagem.'],
 ]
 
 export const FICHA = [
-  ['Tipo', 'Casa em sobrado, 2 pavimentos'],
+  ['Tipologia', 'Sobrado contemporâneo, 2 pavimentos'],
   ['Terreno', '450 m² (30 × 15 m)'],
-  ['Suítes', '4 (1 master com closet)'],
-  ['Vagas', '3 cobertas'],
-  ['Lazer', 'Piscina, deck e área gourmet'],
-  ['Destaques', 'Pé-direito duplo, jardim suspenso, bar e adega'],
-  ['Escritório', 'Sim, no andar superior'],
+  ['Dormitórios', '4 suítes (3 superiores, 1 térrea)'],
+  ['Garagem', '3 vagas cobertas'],
+  ['Ambientes', 'Estar, TV, jantar, gourmet, bar/adega e escritório'],
   ['Situação', 'Lançamento (site de demonstração)'],
 ]
 
@@ -149,22 +145,22 @@ export const TIMES = {
 export const TOUR = [
   {
     titulo: 'Bem-vindo à Residência Aurora',
-    texto: 'Um sobrado contemporâneo de dois pavimentos, num terreno de 30 × 15 m. Role o mouse (no celular, arraste o dedo) para fazer a visita, como um drone.',
+    texto: 'Sobrado de dois pavimentos em terreno de 30 × 15 m. Caminhe da fachada às suítes.',
     foto: 'vista-aerea', mode: 'casa',
   },
   {
     titulo: 'Fachada',
-    texto: 'Ripado de madeira, vidro do piso ao teto e garagem coberta para três carros. Em cima da garagem fica o jardim suspenso. Vamos entrar.',
+    texto: 'Ripado de madeira, vidro do piso ao teto e garagem coberta sob o jardim suspenso.',
     foto: 'vista-fachada', mode: 'casa', rooms: ['Garagem'],
   },
   {
     titulo: 'Sala de estar',
-    texto: 'O térreo é todo integrado: salas de estar, TV e jantar, cozinha com ilha, bar e adega, sem paredes entre eles.',
+    texto: 'Térreo integrado com estar, TV, jantar, cozinha com ilha e adega, sem divisórias.',
     interior: 'Sala de Estar',
   },
   {
     titulo: 'Sala de TV',
-    texto: 'O pé-direito duplo deixa a sala clara e ampla, com a escada de madeira levando ao andar de cima.',
+    texto: 'Pé-direito duplo de 5,8 m e escada de madeira para o andar superior.',
     interior: 'Sala de TV',
   },
   {
@@ -174,32 +170,32 @@ export const TOUR = [
   },
   {
     titulo: 'Área gourmet',
-    texto: 'Bancada, mesa e a piscina a poucos passos.',
+    texto: 'Bancada completa, mesa de apoio e acesso direto à piscina.',
     interior: 'Área Gourmet',
   },
   {
     titulo: 'Piscina e deck',
-    texto: 'A piscina em L tem deck de madeira e fica colada à área gourmet. Tudo no nível do térreo. Agora, vamos subir.',
+    texto: 'Piscina em L com deck de madeira no mesmo nível da área gourmet.',
     interior: 'Piscina e Deck',
   },
   {
     titulo: 'Suíte master',
-    texto: 'No andar de cima ficam três suítes, o escritório e o jardim suspenso; com a suíte do térreo, são quatro. A master tem cama king e janela em faixa sobre a cabeceira.',
+    texto: 'Andar superior com três suítes e escritório; cama king e janela em faixa.',
     interior: 'Suíte Master',
   },
   {
     titulo: 'Closet',
-    texto: 'Armários abertos com cabideiros, prateleiras, gaveteiros e ilha central.',
+    texto: 'Armários abertos, cabideiros, gaveteiros e ilha central.',
     interior: 'Closet Master',
   },
   {
     titulo: 'Banho master',
-    texto: 'Bancada suspensa de madeira, espelho iluminado, vaso suspenso e box amplo.',
+    texto: 'Bancada suspensa de madeira, espelho iluminado e box amplo.',
     interior: 'Banho Master',
   },
   {
     titulo: 'À noite',
-    texto: 'Com as luzes acesas, a casa ganha outro clima. Gostou? Agende uma visita ou explore livremente.',
+    texto: 'Com as luzes acesas, a casa ganha outro clima. Agende uma visita ou explore livremente.',
     cam: VIEWS.hero, mode: 'casa', time: 'azul', fim: true,
   },
 ]

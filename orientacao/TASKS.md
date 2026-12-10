@@ -44,7 +44,7 @@ Branch: <nome>   Commits: <hashes>
 
 ## T1 — Detector de "câmera encarando parede" em vídeo
 - dono: AG
-- status: todo
+- status: done
 - branch: tarefa/T1-paredes
 - depende de: —
 - pode alterar: `ferramentas/paredes.py` (arquivo novo), `orientacao/handoff/T1.md`, status de T1 neste arquivo

@@ -74,5 +74,5 @@ Branch: <nome>   Commits: <hashes>
   - De quebra: diga no handoff se os trechos escuros da saída da noite (pendência 2) são parede ou só o interior escuro.
 - validação:
   1. `cd site-sobrado; npm run build` sem erro.
-  2. Com `npm run dev` rodando: `D:\Claude\ComfyUI\venv\Scripts\python.exe gravar_apresentacao.py http://localhost:5173/ gravacoesT2.mp4` (rodar na raiz do projeto; a pasta `gravacoes/` fica fora do git, crie se não existir).
+  2. Com `npm run dev` rodando: `D:\Claude\ComfyUI\venv\Scripts\python.exe gravar_apresentacao.py http://localhost:5173/ gravacoes/T2.mp4` (rodar na raiz do projeto; a pasta `gravacoes/` fica fora do git, crie se não existir).
   3. `...python.exe ferramentas\paredes.py gravacoes\T2.mp4` → nenhum trecho dentro do tour, salvo a exceção justificada. Cole as saídas de antes e depois no handoff.

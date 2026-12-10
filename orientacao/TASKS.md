@@ -113,7 +113,7 @@ Solução: para cada câmera, uma foto vertical com o mesmo olho e alvo e um fov
 
 ## T5 — Site: usar as fotos verticais no celular em pé
 - dono: B
-- status: todo
+- status: review
 - branch: tarefa/T5-retrato-site
 - depende de: T4 (pode começar com a sala-de-estar da validação 1 da T4)
 - pode alterar: `site-sobrado/src/App.jsx`, `site-sobrado/src/dados.js` (um helper de foto/fov, se preciso), `orientacao/handoff/T5.md`, status de T5

@@ -8,7 +8,7 @@ import { carregarMapa, rota, visivel } from './caminho'
 import { pose, trilha } from './tour'
 import { Ceu, House, Pins, Sun } from './Cena'
 import { ChamadaTour, Contato, Ficha, Galeria, Icon, Lightbox, Localizacao, OImovel, Plantas, Rodape, Simulador } from './Secoes'
-import { CAMS, DESC, ENTRADAS, FOTO_VISTA, IMOVEL, MODES, SEM_INTERIOR, TIMES, TOUR, VIEWS, VIEW_LABELS, brl, idDe, m2, zap } from './dados'
+import { CAMS, DESC, ENTRADAS, FOTO_VISTA, checarRetratos, fotoUrl, fovRetrato, IMOVEL, MODES, SEM_INTERIOR, TIMES, TOUR, VIEWS, VIEW_LABELS, brl, idDe, m2, zap } from './dados'
 
 const A = CameraControlsImpl.ACTION
 // phones and weak machines: no ambient occlusion, smaller shadows
@@ -90,6 +90,9 @@ export default function App() {
   const [chegada, setChegada] = useState(0) // counts camera arrivals: autoplay waits for the walk to end
   const dentroRef = useRef(false), modoRef = useRef('casa'), passoRef = useRef(0)
   // scroll tour: trRef = the planned path, rolo = where the camera is (cur) and where scrolling wants it (alvo), in seconds
+  // upright phone (decided when the tour opens): ids whose upright photo exists, used with its wider fov
+  const ret = useRef(new Set()), retP = useRef(Promise.resolve(ret.current))
+  const fovDe = (id, fov) => ret.current.has(id) ? fovRetrato(fov) : fov
   const trRef = useRef(null), rolo = useRef({ cur: 0, alvo: 0, vel: 0, max: 1, toque: 0, parado: -1 })
   const [lista, setLista] = useState(false)
   const [lightbox, setLightbox] = useState(null)
@@ -211,7 +214,7 @@ export default function App() {
     if (!c) return
     const id = ++voo.current
     setFoto(null)
-    if (fotoId) new Image().src = `/ambientes/${fotoId}.jpg` // preload during the flight
+    if (fotoId) new Image().src = fotoUrl(fotoId, ret.current.has(fotoId)) // preload during the flight
     Object.assign(c, { minDistance: 0, maxDistance: Infinity, minPolarAngle: 0, maxPolarAngle: Math.PI })
     if (CALMO) { fovPara(fov); await c.setLookAt(...c6, true); aoEntrar?.() }
     else if (!(await trajeto(new THREE.Vector3(...c6.slice(0, 3)), new THREE.Vector3(...c6.slice(3)), dentro, fov, modo, id, aoEntrar))) return
@@ -220,7 +223,7 @@ export default function App() {
     dentroRef.current = dentro
     limites(dentro)
     setChegada((n) => n + 1)
-    if (fotoId) { setFotoSrc(`/ambientes/${fotoId}.jpg`); setFoto(fotoId) }
+    if (fotoId) { setFotoSrc(fotoUrl(fotoId, ret.current.has(fotoId))); setFoto(fotoId) }
   }
   // a stop given as a photo id flies to that photo's camera
   const voarFoto = (fotoId, dentro = false, aoEntrar = null) => {
@@ -231,7 +234,7 @@ export default function App() {
       const d = k.alvo.map((v, i) => v - k.eye[i]), n = Math.hypot(...d)
       alvo = k.eye.map((v, i) => v + (d[i] / n) * 0.1)
     }
-    voar([...k.eye, ...alvo], dentro, fotoId, k.fov, k.modo, aoEntrar)
+    voar([...k.eye, ...alvo], dentro, fotoId, fovDe(fotoId, k.fov), k.modo, aoEntrar)
     return true
   }
 
@@ -280,6 +283,7 @@ export default function App() {
   }
   const abrir = (como = 'tour', r = null) => {
     setExplorar(true); setMenu(false); setLightbox(null); aberto.current = true
+    retP.current = innerHeight > innerWidth ? checarRetratos().then((s) => (ret.current = s)) : Promise.resolve(ret.current = new Set())
     if (r) select(r)
     else if (como === 'tour') tour()
     else livre()
@@ -344,9 +348,11 @@ export default function App() {
   useEffect(() => {
     if (!explorar || nav !== 'tour') return
     let raf, vivo = true, antes = performance.now(), y0 = null
-    carregarMapa().then((g) => {
-      if (!vivo || trRef.current) return
-      trRef.current = trilha(g, PARADAS, ENTRADAS.map((a) => new THREE.Vector3(...a)))
+    Promise.all([carregarMapa(), retP.current]).then(([g, rs]) => {
+      const chave = [...rs].sort().join()
+      if (!vivo || trRef.current?.chave === chave) return // replanned only when the photo set (orientation) changed
+      trRef.current = trilha(g, PARADAS.map((p) => ({ ...p, fov: fovDe(p.foto, p.fov) })), ENTRADAS.map((a) => new THREE.Vector3(...a)))
+      trRef.current.chave = chave
       const t0 = trRef.current.tempos[passoRef.current]
       Object.assign(rolo.current, { cur: t0, alvo: t0, vel: 0, parado: passoRef.current })
       if (import.meta.env.DEV) window.__trilha = { tr: trRef.current, pose, rolo: rolo.current }
@@ -380,7 +386,7 @@ export default function App() {
         const k = perto(tr, r.cur)
         if (r.parado !== k && Math.abs(tr.tempos[k] - r.cur) < 0.7) { // arrived: photo on, autoplay and the recorder may go on
           r.parado = k; dentroRef.current = PARADAS[k].dentro; limites(PARADAS[k].dentro); c.enabled = false
-          if (PARADAS[k].foto) { setFotoSrc(`/ambientes/${PARADAS[k].foto}.jpg`); setFoto(PARADAS[k].foto) }
+          if (PARADAS[k].foto) { setFotoSrc(fotoUrl(PARADAS[k].foto, ret.current.has(PARADAS[k].foto))); setFoto(PARADAS[k].foto) }
           setChegada((n) => n + 1)
         }
         return

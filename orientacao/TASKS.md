@@ -139,3 +139,38 @@ Solução: para cada câmera, uma foto vertical com o mesmo olho e alvo e um fov
   - Rode-o (~10 min por foto, em segundo plano). Converta cada png para jpg qualidade 85, com o mesmo nome, em `public/ambientes/retrato/`.
   - Depois, feche o ComfyUI pelo PID (o `kill $SRV` não fecha): `taskkill //F //IM python.exe` só se não houver outro python seu rodando.
 - validação: para 3 fotos (sala-de-estar, cozinha, suite-master), monte uma imagem lado a lado (original | IA) em `gravacoes/T6_comparacao.png` e diga no handoff se a IA melhorou ou deformou algo (móveis, linhas retas). Se deformou, não troque aquela foto.
+
+---
+# Próxima rodada (10/12/2026)
+
+## T7 — Sala de estar: novo enquadramento
+- dono: B
+- status: todo
+- branch: tarefa/T7-sala-estar
+- depende de: — (T6 roda em paralelo; ela só mexe em `public/ambientes/retrato/`. Se a T6 já tiver trocado a `retrato/sala-de-estar.jpg`, a sua versão nova vence: avise no handoff para a T6 refazer só ela com a IA)
+- pode alterar: o item `sala-de-estar` de `site-sobrado/src/cameras.json` (só ele), `site-sobrado/public/ambientes/sala-de-estar.jpg`, `site-sobrado/public/ambientes/retrato/sala-de-estar.jpg`, `orientacao/handoff/T7.md`, status de T7
+- NÃO tocar: as outras câmeras, `src/*.jsx`, `tour.js`, `caminho.js`, `blender/*.py`, `sobrado.blend`
+- comportamento esperado:
+  - Hoje a câmera mira uma quina: no celular em pé, metade da foto é parede.
+  - Escolha olho e alvo que mostrem o pé-direito duplo, o sofá e a escada (o texto da parada fala disso), em pé (y do olho ≈ chão + 1,55) e no máximo a 0,5 m do olho atual, para o caminho do tour continuar valendo.
+  - Para escolher, use `render_ambientes.py -- previa`, ou o modo `fotos`/`retrato` com `--amostras 16` em `--saida` de rascunho.
+  - Renderize a final nos dois formatos: `fotos sala-de-estar --amostras 192` e `retrato sala-de-estar --amostras 192`.
+  - A horizontal no ar hoje passou pela IA; a nova sai crua. Rode a IA nela (`realismo.py`, como no `rodar_ambientes.sh`, só esta foto) e compare. Fica a que estiver melhor.
+- validação:
+  1. `npm run build`.
+  2. `gravar_apresentacao.py` + `paredes.py` → 0 trechos.
+  3. Uma imagem lado a lado (antes | depois, horizontal e vertical) em `gravacoes/T7.png`.
+
+## T8 — Parada "À noite" com foto realista
+- dono: B
+- status: todo
+- branch: tarefa/T8-noite
+- depende de: T7 (as duas mexem em cameras.json: comece pela branch da T7 depois do merge)
+- pode alterar: `site-sobrado/src/cameras.json` (só acrescentar o item `noite`), `site-sobrado/src/dados.js` (a parada "À noite"), `site-sobrado/src/App.jsx` (só a condição `time === 'dia'` da foto), `blender/render_ambientes.py` (opção de luz noturna), `site-sobrado/public/ambientes/noite.jpg` e `retrato/noite.jpg`, `orientacao/handoff/T8.md`, status de T8
+- NÃO tocar: `tour.js`, `caminho.js`, `Cena.jsx`, `sobrado.blend` (não salvar), as outras câmeras e fotos
+- comportamento esperado:
+  - A última parada do tour ganha uma foto do Cycles à noite (céu da hora azul, `blender/ceu_originais/`, e as luzes internas acesas), no mesmo ponto do 3D, com a foto encaixando no 3D noturno.
+  - Veja como o `render_fotos.py` monta a capa ao entardecer, e reaproveite.
+  - A foto só aparece quando o horário do site for o da própria foto: o dia para as fotos de dia, a noite para `noite`. Hoje a condição é `time === 'dia'`.
+  - Versões horizontal e vertical.
+- validação: `npm run build`; a gravação passa no `paredes.py` (a exceção "interior escuro à noite" continua aceita); a foto noturna sobreposta ao 3D noturno, lado a lado, em `gravacoes/T8.png`.

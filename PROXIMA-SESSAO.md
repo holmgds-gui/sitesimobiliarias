@@ -1,6 +1,6 @@
 # Próxima sessão — leia isto primeiro
 
-Última atualização: 09/12/2026
+Última atualização: 10/12/2026
 
 ## Contexto rápido
 - Negócio do usuário: sites 3D interativos para imobiliárias. Orçamento ~US$50/mês. Iniciante em Three.js. Fala PT-BR, prefere passos curtos.
@@ -29,7 +29,23 @@ cd "D:\Claude\Site para imobiliarias\site-sobrado"; npm run dev
 cd "D:\Claude\Site para imobiliarias\site-sobrado"; npm run deploy
 ```
 
-## Estado atual (v5, 09/12/2026): tour híbrido 3D + fotos
+## Estado atual (v7, 10/12/2026): tour por scroll + fotos verticais
+- **Trabalho em 3 agentes:** veja `orientacao/TASKS.md` (A planeja, revisa e faz merge/deploy; B = claude2; AG = Antigravity). Cada agente trabalha na sua própria worktree.
+- **Tour guiado por scroll (T3):**
+  - `src/tour.js` planeja o tour inteiro como um caminho fixo; `pose(t)` dá a câmera no instante t.
+  - A roda do mouse (ou o dedo, no celular) leva a câmera por esse caminho como um drone. 1 clique = 1,2 s de caminho.
+  - Parar perto de uma parada encaixa nela e mostra a foto. No tour a pessoa não arrasta a câmera; o modo livre é o "Explorar".
+  - Botões, pontos, setas e o autoplay andam pelo mesmo caminho.
+  - Ao sair de uma parada interna, a câmera primeiro desliza até 1,5 m para frente, depois gira. Era isso que a deixava encarando parede.
+  - Teste rápido só com a roda: script no histórico (cópia do `gravar_apresentacao.py` com `WheelEvent`). Em DEV, `window.__trilha` expõe a trilha e o estado da rolagem.
+- **Fotos verticais (T4/T5):**
+  - `render_ambientes.py -- retrato` gera `public/ambientes/retrato/<id>.jpg` em 1080×1920, com `fovRetrato = min(80, 2·atan(tan(fov/2)·16/9))`.
+  - No celular em pé, o site usa essas fotos e esse fov. Sem a foto vertical, volta para a horizontal. A checagem olha o content-type, porque o host responde 200 com o index.html.
+  - A IA nas verticais é a T6, em andamento.
+- **Ideia guardada:** o usuário tem 4,5 créditos no Higgsfield (vídeo = 35, imagem = 0,75). Não gastar sem os vídeos de referência que ele mencionou.
+- **No ar:** versão 58e5c57b.
+
+## Estado anterior (v5, 09/12/2026): tour híbrido 3D + fotos
 - **Tour híbrido (aprovado pelo usuário):** 13 paradas. Em cada parada a câmera 3D voa até o ponto exato de uma foto do Blender (mesmo olho, alvo e fov vertical) e a foto aparece por cima, com "Imagem realista". Quando a pessoa arrasta a tela, volta ao 3D (evento `controlstart`).
 - **Câmeras das fotos:** `site-sobrado/src/cameras.json` é usado pelo site e pelo `blender/render_ambientes.py`. 24 fotos: 17 cômodos (fov 60–72) e 7 vistas (fov 35, modo casa/terreo/superior).
   - Renderizar: `F:\Blender\blender.exe -b sobrado.blend -P render_ambientes.py -- fotos [ids] [--amostras 192]` → `site-sobrado/public/ambientes/<id>.jpg`. Modo `previa` = 4 cantos por cômodo para escolher.

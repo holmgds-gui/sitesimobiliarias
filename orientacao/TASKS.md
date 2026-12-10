@@ -8,6 +8,7 @@ Três agentes. Ninguém vê a conversa do outro; a comunicação é só por esta
 Antes de começar qualquer sessão: leia `PROXIMA-SESSAO.md` (raiz) e este arquivo.
 
 ## Regras
+0. **Cada agente trabalha na sua própria worktree** (`git worktree add D:\Claude\wt-<ID> <branch>`), nunca na pasta principal: ela é compartilhada e trocar a branch dela leva junto o trabalho dos outros. A pasta principal fica na `main` (só A).
 1. Pegue só tarefa com `dono` = você e status `todo`, e cujo `depende de` já esteja `done`.
 2. Crie a branch indicada a partir da `main` atualizada (`git pull`). Mude o status para `doing`.
 3. Altere **só** os arquivos de "pode alterar". Precisou de outro? Pare e escreva no handoff, status `blocked`.
@@ -95,7 +96,7 @@ Solução: para cada câmera, uma foto vertical com o mesmo olho e alvo e um fov
 
 ## T4 — Blender: modo `retrato` no render_ambientes.py
 - dono: AG
-- status: review
+- status: done (merge na main, 10/12/2026)
 - branch: tarefa/T4-retrato-render
 - depende de: —
 - pode alterar: `blender/render_ambientes.py`, `orientacao/handoff/T4.md`, status de T4 neste arquivo
@@ -113,7 +114,7 @@ Solução: para cada câmera, uma foto vertical com o mesmo olho e alvo e um fov
 
 ## T5 — Site: usar as fotos verticais no celular em pé
 - dono: B
-- status: review
+- status: done (merge na main, 10/12/2026)
 - branch: tarefa/T5-retrato-site
 - depende de: T4 (pode começar com a sala-de-estar da validação 1 da T4)
 - pode alterar: `site-sobrado/src/App.jsx`, `site-sobrado/src/dados.js` (um helper de foto/fov, se preciso), `orientacao/handoff/T5.md`, status de T5
@@ -127,11 +128,12 @@ Solução: para cada câmera, uma foto vertical com o mesmo olho e alvo e um fov
 
 ## T6 — IA de realismo nas fotos verticais
 - dono: AG
-- status: todo
+- status: todo (desbloqueada pelo A: pode alterar realismo.py, ver abaixo)
 - branch: tarefa/T6-retrato-ia
 - depende de: T4
-- pode alterar: `site-sobrado/public/ambientes/retrato/*.jpg`, `D:\Claude\ComfyUI\rodar_retrato.sh` (novo, fora do git), `orientacao/handoff/T6.md`, status de T6
-- NÃO tocar: `realismo.py`, `site-sobrado/src/`, as fotos horizontais
+- pode alterar: `site-sobrado/public/ambientes/retrato/*.jpg`, `D:\Claude\ComfyUI\rodar_retrato.sh` (novo, fora do git), `D:\Claude\ComfyUI\realismo.py` (só a altura, ver desbloqueio; fora do git), `orientacao/handoff/T6.md`, status de T6
+- NÃO tocar: `site-sobrado/src/`, as fotos horizontais, o resto do workflow do `realismo.py` (denoise, ControlNet, prompt)
+- desbloqueio (A): no nó `'4'` do `realismo.py`, troque a altura fixa `largura * 9 // 16 // 8 * 8` pela proporção da foto de entrada: `round(largura * h / w / 8) * 8` (abra a imagem com PIL para saber w e h). Para as horizontais o resultado continua 1280×720 (confira com uma horizontal antes). Para as verticais use `--largura 720` (ou o argumento que já existir) → 720×1280.
 - comportamento esperado:
   - Copie `D:\Claude\ComfyUI\rodar_ambientes.sh` para `rodar_retrato.sh`, trocando a entrada por `blender/renders_originais/retrato` e a saída por `blender/ia/retrato`.
   - Rode-o (~10 min por foto, em segundo plano). Converta cada png para jpg qualidade 85, com o mesmo nome, em `public/ambientes/retrato/`.

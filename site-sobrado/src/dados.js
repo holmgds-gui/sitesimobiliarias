@@ -142,7 +142,7 @@ export const TIMES = {
 export const TOUR = [
   {
     titulo: 'Bem-vindo à Residência Aurora',
-    texto: 'Um sobrado contemporâneo de dois pavimentos, num terreno de 30 × 15 m. Use “Próximo” para fazer a visita guiada.',
+    texto: 'Um sobrado contemporâneo de dois pavimentos, num terreno de 30 × 15 m. Role o mouse (no celular, arraste o dedo) para fazer a visita, como um drone.',
     foto: 'vista-aerea', mode: 'casa',
   },
   {

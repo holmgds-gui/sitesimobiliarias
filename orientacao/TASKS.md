@@ -127,7 +127,7 @@ Solução: para cada câmera, uma foto vertical com o mesmo olho e alvo e um fov
 
 ## T6 — IA de realismo nas fotos verticais
 - dono: AG
-- status: todo
+- status: blocked
 - branch: tarefa/T6-retrato-ia
 - depende de: T4
 - pode alterar: `site-sobrado/public/ambientes/retrato/*.jpg`, `D:\Claude\ComfyUI\rodar_retrato.sh` (novo, fora do git), `orientacao/handoff/T6.md`, status de T6

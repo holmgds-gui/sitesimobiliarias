@@ -174,3 +174,23 @@ Solução: para cada câmera, uma foto vertical com o mesmo olho e alvo e um fov
   - A foto só aparece quando o horário do site for o da própria foto: o dia para as fotos de dia, a noite para `noite`. Hoje a condição é `time === 'dia'`.
   - Versões horizontal e vertical.
 - validação: `npm run build`; a gravação passa no `paredes.py` (a exceção "interior escuro à noite" continua aceita); a foto noturna sobreposta ao 3D noturno, lado a lado, em `gravacoes/T8.png`.
+
+---
+# Pedido do dono (10/12/2026): 3D realista + site limpo e didático
+Tarefas enviadas pelo A direto aos agentes, pelo Orca. Cada agente roda na própria worktree.
+
+## T9 — 3D realista (iluminação do Cycles assada em lightmaps)
+- dono: B (agente Claude via Orca)
+- status: doing
+- branch: tarefa/T9-realismo-3d
+- pode alterar: `blender/assar_luz.py` (novo), `src/Cena.jsx`, `public/sobrado.glb`, `public/luz/*`, `orientacao/handoff/T9.md`
+- NÃO tocar: `App.jsx`, `tour.js`, `caminho.js`, `Secoes.jsx`, `styles.css`, `dados.js`, `cameras.json`, `public/ambientes/`
+- validação: build; comparação foto | 3D antes | 3D depois em 4 pontos; tamanho ≤ ~8 MB; paredes.py
+
+## T10 — Interface limpa e didática (pesquisa de sites + implementação)
+- dono: AG (Antigravity via Orca)
+- status: doing
+- branch: tarefa/T10-interface
+- pode alterar: `App.jsx` (só a interface, não o tour por scroll), `Secoes.jsx`, `styles.css`, textos de `dados.js`, `orientacao/pesquisa-interface.md`, `orientacao/handoff/T10.md`
+- NÃO tocar: `Cena.jsx`, `tour.js`, `caminho.js`, `cameras.json`, `public/`, `blender/`
+- validação: build; prints antes/depois do celular (390×844) e do desktop (1440×900); contagem de elementos na tela do tour

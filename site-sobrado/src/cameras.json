@@ -1,0 +1,396 @@
+[
+ {
+  "id": "banho-master",
+  "nome": "Banho Master",
+  "eye": [
+   -2.6,
+   4.45,
+   -2.65
+  ],
+  "alvo": [
+   -4.5,
+   4.25,
+   -4.7
+  ],
+  "fov": 70,
+  "modo": "casa",
+  "exposicao": 0.6
+ },
+ {
+  "id": "bar-e-adega",
+  "nome": "Bar e Adega",
+  "eye": [
+   1.45,
+   1.45,
+   1.95
+  ],
+  "alvo": [
+   -0.35,
+   1.3,
+   -0.75
+  ],
+  "fov": 60,
+  "modo": "casa",
+  "exposicao": 0.6
+ },
+ {
+  "id": "closet-01",
+  "nome": "Closet 01",
+  "eye": [
+   -2.3,
+   4.5,
+   2.85
+  ],
+  "alvo": [
+   -2.3,
+   4.15,
+   5.3
+  ],
+  "fov": 72,
+  "modo": "casa",
+  "exposicao": 0.6
+ },
+ {
+  "id": "closet-master",
+  "nome": "Closet Master",
+  "eye": [
+   -1.25,
+   4.45,
+   -2.85
+  ],
+  "alvo": [
+   1.25,
+   4.3,
+   -5.05
+  ],
+  "fov": 60,
+  "modo": "casa",
+  "exposicao": 0.6
+ },
+ {
+  "id": "cozinha",
+  "nome": "Cozinha",
+  "eye": [
+   -5.85,
+   1.45,
+   -5.05
+  ],
+  "alvo": [
+   -1.05,
+   1.3,
+   -1.45
+  ],
+  "fov": 60,
+  "modo": "casa",
+  "exposicao": 0.6
+ },
+ {
+  "id": "escritorio",
+  "nome": "Escritório",
+  "eye": [
+   0.75,
+   4.45,
+   5.05
+  ],
+  "alvo": [
+   -0.05,
+   4.3,
+   0.25
+  ],
+  "fov": 60,
+  "modo": "casa",
+  "exposicao": 0.6
+ },
+ {
+  "id": "garagem",
+  "nome": "Garagem",
+  "eye": [
+   5.25,
+   1.45,
+   -5.05
+  ],
+  "alvo": [
+   9.65,
+   1.3,
+   1.95
+  ],
+  "fov": 60,
+  "modo": "casa",
+  "exposicao": 0
+ },
+ {
+  "id": "jardim",
+  "nome": "Jardim",
+  "eye": [
+   9.45,
+   4.45,
+   1.95
+  ],
+  "alvo": [
+   5.25,
+   4.3,
+   -0.75
+  ],
+  "fov": 60,
+  "modo": "casa",
+  "exposicao": 0
+ },
+ {
+  "id": "piscina-e-deck",
+  "nome": "Piscina e Deck",
+  "eye": [
+   -14.65,
+   1.45,
+   7.15
+  ],
+  "alvo": [
+   -6.55,
+   1.3,
+   2.65
+  ],
+  "fov": 60,
+  "modo": "casa",
+  "exposicao": 0
+ },
+ {
+  "id": "sala-de-estar",
+  "nome": "Sala de Estar",
+  "eye": [
+   7.35,
+   1.45,
+   2.65
+  ],
+  "alvo": [
+   5.25,
+   1.3,
+   5.05
+  ],
+  "fov": 60,
+  "modo": "casa",
+  "exposicao": 0.6
+ },
+ {
+  "id": "sala-de-jantar",
+  "nome": "Sala de Jantar",
+  "eye": [
+   -5.85,
+   1.45,
+   3.95
+  ],
+  "alvo": [
+   -1.95,
+   1.3,
+   -0.75
+  ],
+  "fov": 60,
+  "modo": "casa",
+  "exposicao": 0.6
+ },
+ {
+  "id": "sala-de-tv",
+  "nome": "Sala de TV",
+  "eye": [
+   4.55,
+   1.45,
+   5.05
+  ],
+  "alvo": [
+   -1.25,
+   1.3,
+   2.65
+  ],
+  "fov": 60,
+  "modo": "casa",
+  "exposicao": 0.6
+ },
+ {
+  "id": "suite-01",
+  "nome": "Suíte 01",
+  "eye": [
+   -5.0,
+   4.45,
+   2.35
+  ],
+  "alvo": [
+   -0.75,
+   4.3,
+   -0.75
+  ],
+  "fov": 60,
+  "modo": "casa",
+  "exposicao": 0.6
+ },
+ {
+  "id": "suite-02",
+  "nome": "Suíte 02",
+  "eye": [
+   -9.45,
+   4.45,
+   0.05
+  ],
+  "alvo": [
+   -5.7,
+   4.3,
+   -2.85
+  ],
+  "fov": 60,
+  "modo": "casa",
+  "exposicao": 0.6
+ },
+ {
+  "id": "suite-03",
+  "nome": "Suíte 03",
+  "eye": [
+   2.15,
+   1.45,
+   -1.45
+  ],
+  "alvo": [
+   4.55,
+   1.3,
+   -5.05
+  ],
+  "fov": 60,
+  "modo": "casa",
+  "exposicao": 0.6
+ },
+ {
+  "id": "suite-master",
+  "nome": "Suíte Master",
+  "eye": [
+   1.95,
+   4.45,
+   -1.45
+  ],
+  "alvo": [
+   7.15,
+   4.3,
+   -5.05
+  ],
+  "fov": 60,
+  "modo": "casa",
+  "exposicao": 0.6
+ },
+ {
+  "id": "area-gourmet",
+  "nome": "Área Gourmet",
+  "eye": [
+   -6.55,
+   1.45,
+   -3.4
+  ],
+  "alvo": [
+   -12.55,
+   1.3,
+   1.95
+  ],
+  "fov": 60,
+  "modo": "casa",
+  "exposicao": 0
+ },
+ {
+  "id": "vista-aerea",
+  "eye": [
+   44,
+   36,
+   18
+  ],
+  "alvo": [
+   0,
+   0,
+   -1
+  ],
+  "fov": 35,
+  "modo": "casa"
+ },
+ {
+  "id": "vista-fachada",
+  "eye": [
+   31,
+   3.2,
+   1
+  ],
+  "alvo": [
+   6,
+   3.8,
+   -3.5
+  ],
+  "fov": 35,
+  "modo": "casa"
+ },
+ {
+  "id": "vista-rua",
+  "eye": [
+   24,
+   1.7,
+   9
+  ],
+  "alvo": [
+   8,
+   3.8,
+   -1
+  ],
+  "fov": 35,
+  "modo": "casa"
+ },
+ {
+  "id": "vista-piscina",
+  "eye": [
+   -15.5,
+   20.5,
+   18
+  ],
+  "alvo": [
+   -9.5,
+   0.5,
+   3
+  ],
+  "fov": 35,
+  "modo": "casa"
+ },
+ {
+  "id": "planta-terreo",
+  "eye": [
+   12,
+   29,
+   18
+  ],
+  "alvo": [
+   0,
+   0,
+   -0.5
+  ],
+  "fov": 35,
+  "modo": "terreo"
+ },
+ {
+  "id": "planta-superior",
+  "eye": [
+   12,
+   29,
+   18
+  ],
+  "alvo": [
+   0,
+   0,
+   -0.5
+  ],
+  "fov": 35,
+  "modo": "superior"
+ },
+ {
+  "id": "suite-master-andar",
+  "eye": [
+   14,
+   17,
+   9
+  ],
+  "alvo": [
+   4.5,
+   3,
+   -3.2
+  ],
+  "fov": 35,
+  "modo": "superior"
+ }
+]

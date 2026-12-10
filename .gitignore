@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.wrangler/
+# pesados ou regeneráveis (ficam só no PC)
+*.blend
+*.blend1
+*.mp4
+blender/video_quadros*/
+blender/ia/
+blender/ceu_originais/
+blender/renders_originais/
+blender/previas/
+# documentos de negócio (repo é público)
+*.xlsx
+*.pdf
+*.url

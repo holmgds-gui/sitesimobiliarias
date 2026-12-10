@@ -4,7 +4,8 @@ import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three
 import { ToneMappingMode } from 'postprocessing'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { carregarMapa, rota } from './caminho'
+import { carregarMapa, rota, visivel } from './caminho'
+import { pose, trilha } from './tour'
 import { Ceu, House, Pins, Sun } from './Cena'
 import { ChamadaTour, Contato, Ficha, Galeria, Icon, Lightbox, Localizacao, OImovel, Plantas, Rodape, Simulador } from './Secoes'
 import { CAMS, DESC, ENTRADAS, FOTO_VISTA, IMOVEL, MODES, SEM_INTERIOR, TIMES, TOUR, VIEWS, VIEW_LABELS, brl, idDe, m2, zap } from './dados'
@@ -23,6 +24,13 @@ const camInterior = (r) => {
   const e = lx ? [c.x + off, y, c.z] : [c.x, y, c.z + off]
   return lx ? [...e, e[0] - 0.1, y - 0.01, e[2]] : [...e, e[0], y - 0.01, e[2] - 0.1]
 }
+// tour stops as cameras: a photo's exact eye, target and fov (inside rooms too), or a plain view
+const PARADAS = TOUR.map((p) => {
+  const k = CAMS[p.foto || (p.interior && idDe(p.interior))]
+  const V = (a) => new THREE.Vector3(...a)
+  return k ? { eye: V(k.eye), alvo: V(k.alvo), fov: k.fov, dentro: !p.foto, foto: k.id }
+    : { eye: V(p.cam.slice(0, 3)), alvo: V(p.cam.slice(3)), fov: 35, dentro: false, foto: null }
+})
 const LINKS = [['#imovel', 'O imóvel'], ['#plantas', 'Plantas'], ['#galeria', 'Galeria'], ['#ficha', 'Ficha técnica'], ['#financiamento', 'Financiamento'], ['#contato', 'Contato']]
 
 function Carregando({ pronto }) {
@@ -81,6 +89,8 @@ export default function App() {
   const [interior, setInterior] = useState(null)
   const [chegada, setChegada] = useState(0) // counts camera arrivals: autoplay waits for the walk to end
   const dentroRef = useRef(false), modoRef = useRef('casa'), passoRef = useRef(0)
+  // scroll tour: trRef = the planned path, rolo = where the camera is (cur) and where scrolling wants it (alvo), in seconds
+  const trRef = useRef(null), rolo = useRef({ cur: 0, alvo: 0, vel: 0, max: 1, toque: 0, parado: -1 })
   const [lista, setLista] = useState(false)
   const [lightbox, setLightbox] = useState(null)
   const [menu, setMenu] = useState(false)
@@ -112,7 +122,7 @@ export default function App() {
     requestAnimationFrame(passo)
   }
   // move the camera along points: 'andar' looks where it walks, 'voo' keeps turning towards the destination's target
-  const percorrer = (pts, alvoF, fovF, estilo, id) => new Promise((fim) => {
+  const percorrer = (pts, alvoF, fovF, estilo, id, g = null) => new Promise((fim) => {
     const c = cam.current, cc = c.camera
     pts = pts.filter((p, i) => !i || p.distanceTo(pts[i - 1]) > 0.02)
     if (pts.length < 2) { cc.fov = fovF; cc.updateProjectionMatrix(); return fim(true) }
@@ -129,8 +139,13 @@ export default function App() {
       const olho = curva.getPointAt(s)
       let quer
       if (estilo === 'andar') {
-        // aim 3 m ahead along the walk (past the end: along the final view), so a turn at a door looks through it, not at the wall
-        const u = s + 3 / L
+        // aim at the farthest point of the walk still in sight (1-5 m ahead): a fixed distance put the aim behind the
+        // jamb right after a door or up a stairwell, so the eye stared at the wall. Past the end: along the final view
+        let u = s + 3 / L
+        if (g && u <= 1) {
+          u = s + 1 / L
+          for (let m = 1.5; m <= 5; m += 0.5) { const v = s + m / L; if (v > 1 || !visivel(g, olho, curva.getPointAt(v))) break; u = v }
+        }
         quer = (u <= 1 ? curva.getPointAt(u) : pts[pts.length - 1].clone().addScaledVector(dirF, (u - 1) * L)).sub(olho); quer.y *= 0.3
         if (quer.lengthSq() < 1e-6) quer.copy(dirF)
         quer.normalize().lerp(dir0, 1 - sm(0, 0.18, s)).normalize().lerp(dirF, sm(0.6, 1, s)).normalize()
@@ -160,7 +175,7 @@ export default function App() {
     const porta = ENTRADAS.map(V).sort((a, b) => plano(a, estava ? ate : de) - plano(b, estava ? ate : de))[0]
     if (estava && dentro) {
       const r = g && rota(g, de, ate)
-      return r ? percorrer(r, alvo, fov, 'andar', id) : percorrer([de, ate], alvo, fov, 'voo', id)
+      return r ? percorrer(r, alvo, fov, 'andar', id, g) : percorrer([de, ate], alvo, fov, 'voo', id)
     }
     if (!estava && dentro) {
       if (modoRef.current !== 'casa') { // cut-away plan: drop straight into the room, the roof comes back on landing
@@ -171,12 +186,12 @@ export default function App() {
       if (!r) return percorrer([de, ate], alvo, fov, 'voo', id)
       aoEntrar?.()
       if (!(await percorrer([de, cima(porta, 6), cima(porta, 1.5), porta], r[Math.min(2, r.length - 1)], 35, 'voo', id))) return false
-      return percorrer(r, alvo, fov, 'andar', id)
+      return percorrer(r, alvo, fov, 'andar', id, g)
     }
     if (estava && !dentro) {
       if (modo !== 'casa') return percorrer([de, cima(de, 2.5), cima(de, 9), ate], alvo, fov, 'voo', id) // rise out of the cut
       const r = g && rota(g, de, porta)
-      if (r && !(await percorrer(r, cima(ate, -ate.y + 1.55), 35, 'andar', id))) return false
+      if (r && !(await percorrer(r, cima(ate, -ate.y + 1.55), 35, 'andar', id, g))) return false
       return percorrer([c.getPosition(new THREE.Vector3()), cima(porta, 3), ate], alvo, fov, 'voo', id)
     }
     // outside to outside: arc around the house above the roofs instead of a straight line through it
@@ -255,7 +270,14 @@ export default function App() {
     setNav('livre'); setAuto(false); setInterior(null); setSelected(null); setMode('casa'); go('aerea')
     setDica(true); setTimeout(() => setDica(false), 5000)
   }
-  const tour = () => { setNav('tour'); irPasso(0) }
+  const tour = () => { setNav('tour'); irPasso(0); const tr = trRef.current; if (tr) Object.assign(rolo.current, { cur: tr.tempos[0], alvo: tr.tempos[0], vel: 0, parado: 0 }) }
+  // scroll tour: glide to stop i (buttons, dots, keys, autoplay); before the path is planned, the old flight
+  const ir = (i, max = 1.2) => {
+    const tr = trRef.current
+    if (!tr) return irPasso(i)
+    Object.assign(rolo.current, { alvo: tr.tempos[i], max, toque: 0 })
+    if (CALMO) rolo.current.cur = tr.tempos[i] - 1e-3 // reduced motion: jump
+  }
   const abrir = (como = 'tour', r = null) => {
     setExplorar(true); setMenu(false); setLightbox(null); aberto.current = true
     if (r) select(r)
@@ -283,7 +305,7 @@ export default function App() {
   // who may move the camera: nobody on the landing page, the visitor in free mode or inside a room
   useEffect(() => {
     const c = cam.current
-    if (c) c.enabled = explorar && (nav === 'livre' || !!interior)
+    if (c) c.enabled = explorar && nav === 'livre' // the tour moves only by scrolling, never by dragging
   }, [explorar, nav, interior, rooms])
   useEffect(() => { document.documentElement.classList.toggle('travado', explorar) }, [explorar])
   useEffect(() => { // the visitor takes the camera: back to live 3D
@@ -302,8 +324,8 @@ export default function App() {
     if (!explorar) return
     const k = (e) => {
       if (e.key === 'Escape') { if (interior && nav === 'livre') sairInterior(); else if (selected) setSelected(null); else fechar() }
-      if (nav === 'tour' && e.key === 'ArrowRight' && passo < TOUR.length - 1) irPasso(passo + 1)
-      if (nav === 'tour' && e.key === 'ArrowLeft' && passo > 0) irPasso(passo - 1)
+      if (nav === 'tour' && e.key === 'ArrowRight' && passo < TOUR.length - 1) ir(passo + 1)
+      if (nav === 'tour' && e.key === 'ArrowLeft' && passo > 0) ir(passo - 1)
     }
     addEventListener('keydown', k)
     return () => removeEventListener('keydown', k)
@@ -313,9 +335,81 @@ export default function App() {
   useEffect(() => {
     if (!auto || !explorar || nav !== 'tour') return
     if (passoRef.current >= TOUR.length - 1) return setAuto(false)
-    const t = setTimeout(() => irPasso(passoRef.current + 1), 5000)
+    const t = setTimeout(() => ir(passoRef.current + 1), 5000)
     return () => clearTimeout(t)
   }, [auto, chegada, explorar, nav])
+
+  // scroll tour: plan the path once, then the wheel (or a vertical finger drag) moves along it like a drone;
+  // stopping near a stop glides onto it, where the photo fades in
+  useEffect(() => {
+    if (!explorar || nav !== 'tour') return
+    let raf, vivo = true, antes = performance.now(), y0 = null
+    carregarMapa().then((g) => {
+      if (!vivo || trRef.current) return
+      trRef.current = trilha(g, PARADAS, ENTRADAS.map((a) => new THREE.Vector3(...a)))
+      const t0 = trRef.current.tempos[passoRef.current]
+      Object.assign(rolo.current, { cur: t0, alvo: t0, vel: 0, parado: passoRef.current })
+      if (import.meta.env.DEV) window.__trilha = { tr: trRef.current, pose, rolo: rolo.current }
+    })
+    const perto = (tr, t) => tr.tempos.reduce((m, x, i) => Math.abs(x - t) < Math.abs(tr.tempos[m] - t) ? i : m, 0)
+    const mover = (ds) => {
+      const r = rolo.current, tr = trRef.current
+      if (!tr) return
+      r.alvo = Math.min(tr.total, Math.max(0, r.alvo + ds)); r.max = 3; r.toque = performance.now()
+      if (CALMO) { const i = Math.min(tr.tempos.length - 1, Math.max(0, passoRef.current + Math.sign(ds))); r.alvo = tr.tempos[i]; r.cur = r.alvo - 1e-3 }
+    }
+    const roda = (e) => { e.preventDefault(); mover(e.deltaY * (e.deltaMode ? 33 : 1) * 0.012) } // a wheel notch = 1.2 s of path
+    const fora = (e) => e.target.closest?.('.painel, .exp-topo, .dock, button, a')
+    const tocaIni = (e) => { y0 = fora(e) ? null : e.touches[0].clientY }
+    const tocaMove = (e) => { if (y0 === null) return; e.preventDefault(); const y = e.touches[0].clientY; mover((y0 - y) * 0.03); y0 = y }
+    addEventListener('wheel', roda, { passive: false })
+    addEventListener('touchstart', tocaIni, { passive: true })
+    addEventListener('touchmove', tocaMove, { passive: false })
+    const quadro = (agora) => {
+      raf = requestAnimationFrame(quadro)
+      const dt = Math.min(0.1, (agora - antes) / 1000), r = rolo.current, tr = trRef.current, c = cam.current; antes = agora
+      if (!tr || !c) return
+      if (r.toque && agora - r.toque > 700) { // stopped scrolling near a stop: settle on it (the photo shows); elsewhere stay put
+        r.toque = 0; const k = perto(tr, r.alvo)
+        if (Math.abs(tr.tempos[k] - r.alvo) < 1.5) { r.alvo = tr.tempos[k]; r.max = 1.6 }
+      }
+      const diff = r.alvo - r.cur
+      if (Math.abs(diff) < 0.002) {
+        r.vel = 0
+        if (r.cur !== r.alvo) { r.cur = r.alvo; aplicar(tr, c) }
+        const k = perto(tr, r.cur)
+        if (r.parado !== k && Math.abs(tr.tempos[k] - r.cur) < 0.7) { // arrived: photo on, autoplay and the recorder may go on
+          r.parado = k; dentroRef.current = PARADAS[k].dentro; limites(PARADAS[k].dentro); c.enabled = false
+          if (PARADAS[k].foto) { setFotoSrc(`/ambientes/${PARADAS[k].foto}.jpg`); setFoto(PARADAS[k].foto) }
+          setChegada((n) => n + 1)
+        }
+        return
+      }
+      const quer = Math.sign(diff) * Math.min(r.max, Math.abs(diff) * 3 + 0.05)
+      r.vel += (quer - r.vel) * (1 - Math.exp(-dt * 5))
+      let ds = r.vel * dt
+      if (Math.sign(ds) !== Math.sign(diff)) ds = 0
+      if (Math.abs(ds) > Math.abs(diff)) ds = diff
+      r.cur += ds
+      aplicar(tr, c)
+    }
+    const aplicar = (tr, c) => {
+      const r = rolo.current
+      voo.current++ // cancels a flight still running
+      if (r.parado !== -1) { r.parado = -1; setFoto(null) }
+      const q = pose(tr, r.cur), cc = c.camera
+      Object.assign(c, { minDistance: 0, maxDistance: Infinity, minPolarAngle: 0, maxPolarAngle: Math.PI })
+      c.setLookAt(q.eye.x, q.eye.y, q.eye.z, q.eye.x + q.dir.x, q.eye.y + q.dir.y, q.eye.z + q.dir.z, false)
+      cc.fov = q.fov; cc.updateProjectionMatrix()
+      const k = perto(tr, r.cur)
+      if (k !== passoRef.current) {
+        passoRef.current = k; setPasso(k); setInterior(null); setSelected(null)
+        setTime(TOUR[k].time || 'dia'); dentroRef.current = PARADAS[k].dentro
+      }
+    }
+    raf = requestAnimationFrame(quadro)
+    return () => { vivo = false; cancelAnimationFrame(raf); removeEventListener('wheel', roda); removeEventListener('touchstart', tocaIni); removeEventListener('touchmove', tocaMove) }
+  }, [explorar, nav])
 
   const andares = ['Superior', 'Térreo'].map((a) => [a,
     rooms.filter((r) => r.userData.andar === a).sort((x, y) => x.userData.nome.localeCompare(y.userData.nome, 'pt-BR'))])
@@ -423,7 +517,7 @@ export default function App() {
 
       {explorar && (
         <div className="exp">
-          {foto && time === 'dia' && <div className="chip-foto" role="status">Imagem realista{nav === 'livre' || interior ? ' · arraste para voltar ao 3D' : ''}</div>}
+          {foto && time === 'dia' && <div className="chip-foto" role="status">Imagem realista{nav === 'tour' ? ' · role para seguir' : ' · arraste para voltar ao 3D'}</div>}
           <header className="exp-topo">
             <button className="voltar" onClick={fechar}><span aria-hidden="true">←</span> Voltar ao site</button>
             <div className="seg tempo" aria-label="Iluminação">
@@ -466,14 +560,14 @@ export default function App() {
               <p>{p.texto}</p>
               {p.fim && <a className="cta" href={zap('uma visita')} target="_blank" rel="noreferrer">Agendar uma visita</a>}
               <div className="tour-nav">
-                <button className="ghost" disabled={passo === 0} onClick={() => irPasso(passo - 1)}>Anterior</button>
+                <button className="ghost" disabled={passo === 0} onClick={() => { setAuto(false); ir(passo - 1) }}>Anterior</button>
                 <button className="auto" onClick={() => setAuto(!auto)} aria-label={auto ? 'Pausar' : 'Reproduzir automaticamente'}>{auto ? '❚❚' : '▶'}</button>
                 {passo < TOUR.length - 1
-                  ? <button className="cta" onClick={() => { setAuto(false); irPasso(passo + 1) }}>Próximo</button>
+                  ? <button className="cta" onClick={() => { setAuto(false); ir(passo + 1) }}>Próximo</button>
                   : <button className="cta" onClick={livre}>Explorar livre</button>}
               </div>
               <div className="dots">
-                {TOUR.map((x, i) => <button key={i} className={i === passo ? 'on' : ''} onClick={() => irPasso(i)} aria-label={`Parada ${i + 1}: ${x.titulo}`} />)}
+                {TOUR.map((x, i) => <button key={i} className={i === passo ? 'on' : ''} onClick={() => { setAuto(false); ir(i, 2.5) }} aria-label={`Parada ${i + 1}: ${x.titulo}`} />)}
               </div>
             </aside>
           )}

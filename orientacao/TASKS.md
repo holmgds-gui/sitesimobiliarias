@@ -61,7 +61,7 @@ Branch: <nome>   Commits: <hashes>
 
 ## T2 — Tour: câmera não pode encarar parede
 - dono: B
-- status: todo
+- status: review (coberta pela T3: ver handoff/T3.md)
 - branch: tarefa/T2-camera-parede
 - depende de: T1 (para validar; pode começar a investigar antes)
 - pode alterar: `site-sobrado/src/App.jsx` (só `percorrer`, `trajeto` e funções auxiliares da câmera), `site-sobrado/src/caminho.js`, `orientacao/handoff/T2.md`, status de T2 neste arquivo
@@ -76,3 +76,13 @@ Branch: <nome>   Commits: <hashes>
   1. `cd site-sobrado; npm run build` sem erro.
   2. Com `npm run dev` rodando: `D:\Claude\ComfyUI\venv\Scripts\python.exe gravar_apresentacao.py http://localhost:5173/ gravacoes/T2.mp4` (rodar na raiz do projeto; a pasta `gravacoes/` fica fora do git, crie se não existir).
   3. `...python.exe ferramentas\paredes.py gravacoes\T2.mp4` → nenhum trecho dentro do tour, salvo a exceção justificada. Cole as saídas de antes e depois no handoff.
+
+## T3 — Tour guiado pela rolagem do mouse (pedido direto do dono, 10/12/2026)
+- dono: B
+- status: review
+- branch: tarefa/T3-tour-scroll (sai de tarefa/T2-camera-parede e inclui o rascunho dela)
+- depende de: T1
+- pode alterar: `site-sobrado/src/tour.js` (novo), `site-sobrado/src/App.jsx`, `site-sobrado/src/dados.js` (só o texto da 1ª parada), `orientacao/handoff/T3.md`, status de T2/T3 neste arquivo
+- foge do escopo da T2: o dono pediu para a pessoa não mover a câmera livremente no tour; a rolagem do mouse (ou o dedo) leva a câmera pelo caminho, como um drone, sem atravessar paredes
+- NÃO tocar: `cameras.json`, `Cena.jsx`, `Secoes.jsx`, `styles.css`, `public/`, `blender/`, `gravar_apresentacao.py`, `ferramentas/`
+- validação: `npm run build`; `gravar_apresentacao.py` + `ferramentas/paredes.py`; gravação só com a roda do mouse → 0 trechos

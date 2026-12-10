@@ -189,8 +189,16 @@ Tarefas enviadas pelo A direto aos agentes, pelo Orca. Cada agente roda na próp
 
 ## T10 — Interface limpa e didática (pesquisa de sites + implementação)
 - dono: AG (Antigravity via Orca)
-- status: review
+- status: done (merge na main, 10/12/2026)
 - branch: tarefa/T10-interface
 - pode alterar: `App.jsx` (só a interface, não o tour por scroll), `Secoes.jsx`, `styles.css`, textos de `dados.js`, `orientacao/pesquisa-interface.md`, `orientacao/handoff/T10.md`
 - NÃO tocar: `Cena.jsx`, `tour.js`, `caminho.js`, `cameras.json`, `public/`, `blender/`
 - validação: build; prints antes/depois do celular (390×844) e do desktop (1440×900); contagem de elementos na tela do tour
+
+## T11 — Entrada da casa sem corredor de parede lisa
+- dono: B (agente Claude via Orca)
+- status: doing
+- branch: tarefa/T11-entrada
+- pode alterar: `src/tour.js`, `src/caminho.js`, `ENTRADAS` em `src/dados.js`, `orientacao/handoff/T11.md`
+- NÃO tocar: `App.jsx`, `Cena.jsx` (T9), `Secoes.jsx`, `styles.css`, `cameras.json`, `public/`, `blender/`
+- validação: build; gravação só pela roda e `gravar_apresentacao.py` + `paredes.py` → 0 trechos dentro do tour (exceção: rua à noite)

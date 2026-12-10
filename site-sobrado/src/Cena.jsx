@@ -9,9 +9,10 @@ const ACCENT = '#b5643c'
 // Cycles lighting baked into lightmaps (blender/assar_luz.py): sky, lamps and bounced light. The sun's direct light stays
 // real-time. Phones and weak machines (same test as App.jsx) get the 1024 px maps.
 const LEVE = matchMedia('(max-width: 760px)').matches || (navigator.hardwareConcurrency || 8) <= 4
-const LUZ_P = fetch('/luz/luz.json').then((r) => r.json())
+// no bake yet (no luz.json): the house keeps the old real-time look
+const LUZ_P = fetch('/luz/luz.json').then((r) => r.json()).catch(() => null)
 const LUZ = {} // filled when luz.json arrives: the Sun reads it without suspending
-LUZ_P.then((j) => Object.assign(LUZ, j))
+LUZ_P.then((j) => j && Object.assign(LUZ, j))
 const EXPO = 1 // brightness of the baked light + its sun, matched by eye to the photos
 // which map each time of day uses, and how strong
 const MAPA = { dia: ['dia', 1], por: ['dia', 0.55], azul: ['noite', 1] }
@@ -84,7 +85,7 @@ function styleMaterials(scene, mapa) {
       o.material.roughness = n === 'madeira' ? 0.6 : 0.92
       if (n === 'janela') { o.material.emissive.set('#ffcf96'); made.janela = o.material }
     }
-    if (o.geometry.attributes.uv1 && o.material !== glass && o.material !== water && o.material !== light) {
+    if (mapa && o.geometry.attributes.uv1 && o.material !== glass && o.material !== water && o.material !== light) {
       if (!baked.has(o.material)) { const b = assado(o.material, mapa); baked.set(o.material, b); lit.push(b) }
       o.material = baked.get(o.material)
     }
@@ -95,7 +96,7 @@ function styleMaterials(scene, mapa) {
 export function House({ mode, time, selected, hovered, highlight, interactive, interior, setHovered, onSelect, onReady, onOpen }) {
   const { scene } = useGLTF('/sobrado.glb')
   const luz = use(LUZ_P)
-  const dia = use(mapaP('dia'))
+  const dia = luz ? use(mapaP('dia')) : null
   const { roof, upper, rooms, mats } = useMemo(() => {
     const rooms = []
     scene.traverse((o) => {
@@ -134,6 +135,7 @@ export function House({ mode, time, selected, hovered, highlight, interactive, i
     mats.glass.emissiveIntensity += (g * 1.8 - mats.glass.emissiveIntensity) * k
     mats.light.emissiveIntensity += ((0.3 + g * 5) - mats.light.emissiveIntensity) * k
     if (mats.janela) mats.janela.emissiveIntensity += (g * 0.7 - mats.janela.emissiveIntensity) * k
+    if (!luz) return
     // baked light: the night map once it has loaded (the day map dimmed meanwhile), the day map dimmed at sunset
     const [nome, forca] = MAPA[time], mapa = MAPAS[nome]?.pronto || dia, f = mapa === dia ? (nome === 'dia' ? forca : 0.15) : forca
     if (nome === 'noite') mapaP('noite')

@@ -1,5 +1,6 @@
 # Bakes the Cycles lighting of the photos into lightmaps for the site's 3D and exports the GLB. Nothing is saved to the .blend.
-#   F:\Blender\blender.exe -b sobrado.blend -P assar_luz.py -- [--amostras 512] [--tam 2048] [--cpu] [--sem-noite] [--leve] [> log.txt]
+#   F:\Blender\blender.exe -b sobrado.blend -P assar_luz.py -- [--amostras 128] [--tam 2048] [--sem-noite] [--leve] [> log.txt]
+# GPU (HIP) only, with ComfyUI closed: the CPU overheats on long Cycles jobs. Max 128 samples; 2 min of rest between bakes.
 # Output (site-sobrado/public): sobrado.glb (UV "luz" = TEXCOORD_1), luz/dia.webp, luz/noite.webp (+ *_1k.webp for phones), luz/luz.json
 #   dia   = sky + lamps (direct and bounced) + the sun's bounce. The sun's direct light stays real-time on the site (sharp shadows,
 #           other times of day), so it is left out of the map; luz.json gives the site the same sun the bake used.
@@ -13,8 +14,8 @@ from mathutils import Matrix, Vector
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 def opt(nome, padrao):
     return int(args[args.index(nome) + 1]) if nome in args else padrao
-AMOSTRAS, TAM = opt('--amostras', 512), opt('--tam', 2048)
-CPU, NOITE = '--cpu' in args, '--sem-noite' not in args
+AMOSTRAS, TAM = min(128, opt('--amostras', 128)), opt('--tam', 2048)
+NOITE = '--sem-noite' not in args
 MARGEM = max(4, TAM // 256)  # px; still >= 4 px after halving for the phone version
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -25,12 +26,11 @@ def log(*a): print('[luz]', f'{time.time() - t_ini:6.0f}s', *a, file=sys.__stder
 
 s = bpy.context.scene
 s.render.engine = 'CYCLES'
-if CPU: s.cycles.device = 'CPU'
-else:
-    cp = bpy.context.preferences.addons['cycles'].preferences
-    cp.compute_device_type = 'HIP'; cp.get_devices()
-    for d in cp.devices: d.use = d.type == 'HIP'
-    s.cycles.device = 'GPU'
+cp = bpy.context.preferences.addons['cycles'].preferences
+cp.compute_device_type = 'HIP'; cp.get_devices()
+for d in cp.devices: d.use = d.type == 'HIP'
+assert any(d.use for d in cp.devices), 'no HIP GPU: never bake on the CPU'
+s.cycles.device = 'GPU'
 s.cycles.samples = AMOSTRAS
 s.cycles.use_denoising = False
 s.render.use_simplify = True; s.cycles.texture_limit_render = '512'  # albedo only feeds the bounces: small textures do, and RAM is shared
@@ -116,7 +116,10 @@ fundo = next(n for n in s.world.node_tree.nodes if n.type == 'BACKGROUND')
 ambiente = next(n for n in s.world.node_tree.nodes if n.type == 'TEX_ENVIRONMENT')
 forca_ceu, img_ceu = fundo.inputs['Strength'].default_value, ambiente.image
 
+primeiro = [True]
 def assar(filtro, nome):
+    if not primeiro[0]: log('pausa de 2 min (calor)'); time.sleep(120)
+    primeiro[0] = False
     t = time.time()
     img.pixels.foreach_set(np.zeros(TAM * TAM * 4, np.float32))
     bpy.ops.object.bake(type='DIFFUSE', pass_filter=filtro, uv_layer='luz', margin=MARGEM, margin_type='EXTEND', use_clear=False)

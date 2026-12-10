@@ -197,7 +197,7 @@ Tarefas enviadas pelo A direto aos agentes, pelo Orca. Cada agente roda na próp
 
 ## T11 — Entrada da casa sem corredor de parede lisa
 - dono: B (agente Claude via Orca)
-- status: done (merge na main); continuação T11b em andamento
+- status: done (merge na main); continuação T11b em review (branch tarefa/T11b-noite, handoff T11b.md)
 - branch: tarefa/T11-entrada
 - pode alterar: `src/tour.js`, `src/caminho.js`, `ENTRADAS` em `src/dados.js`, `orientacao/handoff/T11.md`
 - NÃO tocar: `App.jsx`, `Cena.jsx` (T9), `Secoes.jsx`, `styles.css`, `cameras.json`, `public/`, `blender/`

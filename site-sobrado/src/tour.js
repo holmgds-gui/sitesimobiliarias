@@ -103,10 +103,30 @@ function pernas(g, a, b, entradas) {
   }
   const porta = (perto) => entradas.slice().sort((x, y) => plano(x, perto) - plano(y, perto))[0]
   if (a.dentro && b.dentro) {
-    const sA = g ? frente(g, a.eye, dA) : a.eye, sB = g ? chegada(g, b.eye, dB) : b.eye
+    const sA = g ? frente(g, a.eye, dA) : a.eye
+    let sB = g ? chegada(g, b.eye, dB) : b.eye
+    // a sharp last corner (a door) right beside the stop, opening onto a wall within 1.5 m: walk up to it still
+    // looking ahead, then slide through it to the eye turning into the photo's view; turning while still walking faced the wall beside the door, and then the
+    // blank wall opposite it (Banho master)
+    const r = g && rota(g, sA, sB)
+    let porta = null
+    if (r && r.length > 2) {
+      const [o, c, f] = r.slice(-3), plana = (u, v) => new THREE.Vector3(v.x - u.x, 0, v.z - u.z).normalize()
+      if (plano(c, b.eye) <= 1 && plana(o, c).dot(plana(c, f)) < 0.5 && !visivel(g, c, c.clone().addScaledVector(plana(c, f), 1.5))) {
+        for (let k = 1; k <= 10 && !porta; k++) { // the first spot past the corner from which the eye is in sight
+          const q = c.clone().lerp(f, k / 10), d = plano(q, b.eye)
+          if (d > 0.3 && visivel(g, q, b.eye.clone().lerp(q, 0.3 / d))) porta = { c, q, h: plana(o, c), ate: r.slice(0, -1) }
+        }
+      }
+    }
     add(perna([a.eye, sA], 'reto', { dir: dA, fovA: a.fov, fovB: a.fov }))
-    anda(sA, sB, dA, dB, a.fov, b.fov)
-    add(perna([sB, b.eye], 'reto', { dir: dB, fovA: b.fov, fovB: b.fov }))
+    if (porta) {
+      add(perna(porta.ate, 'andar', { dirA: dA, dirB: porta.h, fovA: a.fov, fovB: b.fov }))
+      add(perna([porta.c, porta.q, b.eye], 'reto', { dir: porta.h, dirB: dB, fovA: b.fov, fovB: b.fov }))
+    } else {
+      anda(sA, sB, dA, dB, a.fov, b.fov)
+      add(perna([sB, b.eye], 'reto', { dir: dB, fovA: b.fov, fovB: b.fov }))
+    }
   } else if (!a.dentro && b.dentro) {
     const p = porta(a.eye), sB = g ? chegada(g, b.eye, dB) : b.eye
     const r = g && rota(g, p, sB), olhar = r ? r[Math.min(2, r.length - 1)] : sB

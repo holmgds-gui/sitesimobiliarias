@@ -162,3 +162,40 @@ export function rota(g, de, ate) {
   if (out[out.length - 1].distanceTo(ate) > 0.05) out.push(ate.clone())
   return out
 }
+
+// a balcony to step out onto from the eye's floor, as { eye, dir }: floor at the same height 0.6 m beyond a glass
+// door, cut off from the rest of the house. Picks the balcony nearest (in plan) to a point outside and the spot facing
+// its middle, so the camera leaves through the glass instead of down an enclosed stair flight; null when there is none
+export function sacada(g, olho, fora) {
+  const ligado = principal(g), chao = (olho.y - OLHO) * 100
+  const piso = (i, j) => {
+    if (i < 0 || j < 0 || i >= g.w || j >= g.h) return -1
+    for (let k = 0; k < 2; k++) { const m = (j * g.w + i) * 2 + k; if (alt(g, m) >= 0 && Math.abs(alt(g, m) - chao) <= 30) return m }
+    return -1
+  }
+  const portas = [] // [inside node, balcony node, direction]
+  for (let n = 0; n < g.alt.length; n++) {
+    if (alt(g, n) < 0 || Math.abs(alt(g, n) - chao) > 30 || !ligado(n)) continue
+    const c = n >> 1, i = c % g.w, j = (c / g.w) | 0
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const m = piso(i + 3 * di, j + 3 * dj)
+      if (m >= 0 && !ligado(m)) portas.push([n, m, new THREE.Vector3(di, 0, -dj)])
+    }
+  }
+  if (!portas.length) return null
+  const plano = (n) => { const p = posicao(g, n); return Math.hypot(p.x - fora.x, p.z - fora.z) }
+  const m0 = portas.reduce((a, b) => (plano(b[0]) < plano(a[0]) ? b : a))[1]
+  const varanda = new Set([m0]), pilha = [m0] // the whole balcony, for its middle
+  while (pilha.length) {
+    const c = pilha.pop() >> 1, i = c % g.w, j = (c / g.w) | 0
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      const m = piso(i + di, j + dj)
+      if (m >= 0 && !ligado(m) && !varanda.has(m)) { varanda.add(m); pilha.push(m) }
+    }
+  }
+  const meio = new THREE.Vector3()
+  for (const m of varanda) meio.add(posicao(g, m))
+  meio.divideScalar(varanda.size)
+  const [n, , dir] = portas.filter((p) => varanda.has(p[1])).reduce((a, b) => (posicao(g, b[0]).distanceTo(meio) < posicao(g, a[0]).distanceTo(meio) ? b : a))
+  return { eye: posicao(g, n), dir }
+}

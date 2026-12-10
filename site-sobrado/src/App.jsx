@@ -1,5 +1,5 @@
 import { Canvas } from '@react-three/fiber'
-import { CameraControls, CameraControlsImpl, useProgress } from '@react-three/drei'
+import { CameraControls, CameraControlsImpl, useEnvironment, useProgress } from '@react-three/drei'
 import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
 import { Suspense, useEffect, useRef, useState } from 'react'
@@ -31,6 +31,12 @@ const PARADAS = TOUR.map((p) => {
   return k ? { eye: V(k.eye), alvo: V(k.alvo), fov: k.fov, dentro: !p.foto, foto: k.id }
     : { eye: V(p.cam.slice(0, 3)), alvo: V(p.cam.slice(3)), fov: 35, dentro: false, foto: null }
 })
+// loads every time of day's sky (light + backdrop) into the loader cache, so switching to "Noite" does not suspend
+// <Ceu> and blank the whole scene for a frame; in its own Suspense, so it never holds up the first view
+function PreCeu() {
+  for (const t of Object.values(TIMES)) { useEnvironment({ files: t.luz }); useEnvironment({ files: t.fundo }) }
+  return null
+}
 const LINKS = [['#imovel', 'O imóvel'], ['#plantas', 'Plantas'], ['#galeria', 'Galeria'], ['#ficha', 'Ficha técnica'], ['#financiamento', 'Financiamento'], ['#contato', 'Contato']]
 
 function Carregando({ pronto }) {
@@ -503,6 +509,7 @@ export default function App() {
           onPointerMissed={() => nav === 'livre' && setSelected(null)}
         >
           <fog attach="fog" args={[t.fog, 140, 420]} />
+          <Suspense fallback={null}><PreCeu /></Suspense>
           <Suspense fallback={null}>
             <Ceu time={time} />
             <House mode={mode} time={time} selected={selected} hovered={hovered} highlight={highlight} interior={!!interior}

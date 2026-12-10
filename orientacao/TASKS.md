@@ -189,7 +189,7 @@ Tarefas enviadas pelo A direto aos agentes, pelo Orca. Cada agente roda na próp
 
 ## T10 — Interface limpa e didática (pesquisa de sites + implementação)
 - dono: AG (Antigravity via Orca)
-- status: doing
+- status: review
 - branch: tarefa/T10-interface
 - pode alterar: `App.jsx` (só a interface, não o tour por scroll), `Secoes.jsx`, `styles.css`, textos de `dados.js`, `orientacao/pesquisa-interface.md`, `orientacao/handoff/T10.md`
 - NÃO tocar: `Cena.jsx`, `tour.js`, `caminho.js`, `cameras.json`, `public/`, `blender/`

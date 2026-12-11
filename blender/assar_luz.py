@@ -56,7 +56,12 @@ if '--leve' in args:  # test bake when RAM is short: only the house lights the h
 bpy.ops.outliner.orphans_purge(do_recursive=True)
 for o in bpy.data.objects:
     for m in getattr(o, 'modifiers', []):
-        if m.name == 'sub' and m.type == 'SUBSURF': m.levels = m.render_levels = 0  # clothes: as light as on the site
+        if m.name == 'sub' and m.type == 'SUBSURF': m.levels = 0  # clothes: as light as on the site
+        if m.type == 'SUBSURF': m.render_levels = 0  # RAM: bake the flat mesh the site shows
+    try: o.cycles.use_adaptive_subdivision = False
+    except AttributeError: pass
+s.cycles.feature_set = 'SUPPORTED'  # no adaptive subdivision (wood floor displacement) anywhere
+for m in bpy.data.materials: m.displacement_method = 'BUMP'
 for me in bpy.data.meshes:  # old AO UV off every mesh: the site gives a lightmap to whatever has a second UV
     if 'ao' in me.uv_layers: me.uv_layers.remove(me.uv_layers['ao'])
 for m in bpy.data.materials:
@@ -119,7 +124,7 @@ img.colorspace_settings.name = 'Non-Color'
 mats = {m for o in alvos for m in o.data.materials}
 nos = []
 for m in mats:
-    m.displacement_method = 'BUMP'  # bake on the same flat surface the site shows
+
     nt = m.node_tree
 
     n = nt.nodes.new('ShaderNodeTexImage'); n.image = img; nt.nodes.active = n; nos.append((nt, n))
@@ -132,23 +137,39 @@ ambiente = next(n for n in s.world.node_tree.nodes if n.type == 'TEX_ENVIRONMENT
 forca_ceu, img_ceu = fundo.inputs['Strength'].default_value, ambiente.image
 
 primeiro = [True]
+LOTE = 80  # objects per bake call (RAM); each lot is baked without margin and merged, the margin is added once at the end
 def assar(filtro, nome):
     if not primeiro[0]: log('pausa de 2 min (calor)'); time.sleep(120)
     primeiro[0] = False
     t = time.time()
-    img.pixels.foreach_set(np.zeros(TAM * TAM * 4, np.float32))
-    bpy.ops.object.bake(type='DIFFUSE', pass_filter=filtro, uv_layer='luz', margin=MARGEM, margin_type='EXTEND', use_clear=False)
-    px = np.empty(TAM * TAM * 4, np.float32); img.pixels.foreach_get(px)
+    tot = np.zeros((TAM, TAM, 4), np.float32)
+    for i in range(0, len(alvos), LOTE):
+        bpy.ops.object.select_all(action='DESELECT')
+        for o in alvos[i:i + LOTE]: o.select_set(True)
+        img.pixels.foreach_set(np.zeros(TAM * TAM * 4, np.float32))
+        bpy.ops.object.bake(type='DIFFUSE', pass_filter=filtro, uv_layer='luz', margin=0, use_clear=False)
+        px = np.empty(TAM * TAM * 4, np.float32); img.pixels.foreach_get(px); px = px.reshape(TAM, TAM, 4)
+        dentro = px[..., 3] > 0
+        tot[dentro] = px[dentro]
+        log(f'  {nome}: lote {i // LOTE + 1}/{-(-len(alvos) // LOTE)}')
     log(f'bake {nome}: {time.time() - t:.0f}s')
-    return px.reshape(TAM, TAM, 4)
+    return tot
+
+def margem(x, m):  # EXTEND-like margin: grow islands MARGEM px into empty texels
+    x, m = x.copy(), m.copy()
+    for _ in range(MARGEM):
+        soma, n = np.zeros_like(x), np.zeros(m.shape, np.float32)
+        for eixo, d in ((0, 1), (0, -1), (1, 1), (1, -1)):
+            soma += np.roll(x * m[..., None], d, eixo); n += np.roll(m, d, eixo)
+        novo = ~m & (n > 0)
+        x[novo] = soma[novo] / n[novo][:, None]; m |= novo
+    return x
 
 def luzes(sol_on, lamp_on, ceu):
     sol.hide_render = not sol_on
     for o in lampadas: o.hide_render = not lamp_on
     fundo.inputs['Strength'].default_value = ceu
 
-bpy.ops.object.select_all(action='DESELECT')
-for o in alvos: o.select_set(True)
 luzes(True, False, 0.0); a = assar({'INDIRECT'}, 'sol rebatido')
 luzes(False, True, forca_ceu); b = assar({'DIRECT', 'INDIRECT'}, 'ceu + lampadas')
 dia = a[..., :3] + b[..., :3]
@@ -186,7 +207,7 @@ def salvar(rgb, caminho):
 
 info = {'tamanho': TAM, 'amostras': AMOSTRAS}
 for nome, lin in mapas.items():
-    lin = borrar(np.maximum(lin, 0), cobre)
+    lin = margem(borrar(np.maximum(lin, 0), cobre), cobre)
     lum = (lin @ np.array([0.2126, 0.7152, 0.0722], np.float32))[cobre]
     escala = float(np.percentile(lum, 99.7)) * 1.15  # a few hot spots (lamp shades) may clip
     enc = srgb(np.clip(lin / escala, 0, 1))

@@ -145,7 +145,7 @@ Solução: para cada câmera, uma foto vertical com o mesmo olho e alvo e um fov
 
 ## T7 — Sala de estar: novo enquadramento
 - dono: B (agente Claude via Orca; reatribuída do claude2 em 11/12)
-- status: todo
+- status: review (handoff T7.md)
 - branch: tarefa/T7-sala-estar
 - depende de: — (T6 roda em paralelo; ela só mexe em `public/ambientes/retrato/`. Se a T6 já tiver trocado a `retrato/sala-de-estar.jpg`, a sua versão nova vence: avise no handoff para a T6 refazer só ela com a IA)
 - pode alterar: o item `sala-de-estar` de `site-sobrado/src/cameras.json` (só ele), `site-sobrado/public/ambientes/sala-de-estar.jpg`, `site-sobrado/public/ambientes/retrato/sala-de-estar.jpg`, `orientacao/handoff/T7.md`, status de T7
@@ -163,7 +163,7 @@ Solução: para cada câmera, uma foto vertical com o mesmo olho e alvo e um fov
 
 ## T8 — Parada "À noite" com foto realista
 - dono: B (agente Claude via Orca; reatribuída do claude2 em 11/12)
-- status: todo
+- status: review (handoff T8.md)
 - branch: tarefa/T8-noite
 - depende de: T7 (as duas mexem em cameras.json: comece pela branch da T7 depois do merge)
 - pode alterar: `site-sobrado/src/cameras.json` (só acrescentar o item `noite`), `site-sobrado/src/dados.js` (a parada "À noite"), `site-sobrado/src/App.jsx` (só a condição `time === 'dia'` da foto), `blender/render_ambientes.py` (opção de luz noturna), `site-sobrado/public/ambientes/noite.jpg` e `retrato/noite.jpg`, `orientacao/handoff/T8.md`, status de T8

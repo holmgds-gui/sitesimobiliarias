@@ -3,6 +3,7 @@
 #   blender -b sobrado.blend -P render_ambientes.py -- previa              (4 corner candidates per room, small)
 #   blender -b sobrado.blend -P render_ambientes.py -- fotos [id ...] [--amostras 192]
 #   blender -b sobrado.blend -P render_ambientes.py -- retrato [id ...] [--amostras 192]
+# A camera with "hora": "azul" (the tour's last stop, 'noite') renders at night: blue-hour sky, lights on.
 import bpy, json, math, os, shutil, sys, time
 from mathutils import Vector
 
@@ -62,6 +63,18 @@ def slug(n):
     import unicodedata
     return ''.join(c for c in unicodedata.normalize('NFD', n.lower()) if unicodedata.category(c) != 'Mn').replace(' ', '-')
 
+# night: the blue-hour HDR (the same sky as the site's "Noite") and no sun; the ceiling lights and lamps of
+# Detalhes_render are always on, so at night they light the rooms and the windows glow
+env = next(n for n in s.world.node_tree.nodes if n.type == 'TEX_ENVIRONMENT'); ceu_dia = env.image
+sol = bpy.data.objects.get('Sol'); sol_dia = sol.data.energy if sol else 0
+fundo = next(n for n in s.world.node_tree.nodes if n.type == 'BACKGROUND').inputs['Strength']; fundo_dia = fundo.default_value
+CEU_NOITE = 0.15  # sky strength at night, as a fraction of the day's (the site's Noite uses env 0.16)
+def hora(h):
+    noite = h == 'azul'
+    fundo.default_value = fundo_dia * (CEU_NOITE if noite else 1)
+    env.image = bpy.data.images.load(os.path.join(os.path.dirname(bpy.data.filepath), 'ceu_originais', 'hora_azul.hdr'), check_existing=True) if noite else ceu_dia
+    if sol: sol.data.energy = 0 if noite else sol_dia
+
 def fov_retrato(fov):
     return min(80.0, 2 * math.degrees(math.atan(math.tan(math.radians(fov) / 2) * 16 / 9)))
 
@@ -93,7 +106,7 @@ else:
         if pedidos and cid not in pedidos: continue
         if retrato and (cid.startswith('planta-') or cid == 'suite-master-andar'): continue
         t0 = time.time()
-        andares(c.get('modo', 'casa'))
+        andares(c.get('modo', 'casa')); hora(c.get('hora', 'dia'))
         s.view_settings.exposure = exp0 + c.get('exposicao', 0)
         fov = fov_retrato(c['fov']) if retrato else c['fov']
         mirar(t2b(c['eye']), t2b(c['alvo']), fov)
@@ -102,4 +115,4 @@ else:
         bpy.ops.render.render(write_still=True)
         if orig: shutil.copy2(destino, os.path.join(orig, cid + '.jpg'))
         print(f"FOTO {cid}: {time.time() - t0:.0f}s", flush=True)
-    andares('casa'); s.view_settings.exposure = exp0
+    andares('casa'); hora('dia'); s.view_settings.exposure = exp0

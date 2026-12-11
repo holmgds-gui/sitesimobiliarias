@@ -198,6 +198,6 @@ export const TOUR = [
   {
     titulo: 'À noite',
     texto: 'Com as luzes acesas, a casa ganha outro clima. Agende uma visita ou explore livremente.',
-    cam: VIEWS.hero, mode: 'casa', time: 'azul', fim: true,
+    foto: 'noite', mode: 'casa', time: 'azul', fim: true,
   },
 ]

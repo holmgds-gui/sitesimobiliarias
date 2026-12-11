@@ -78,10 +78,8 @@ alvos = [o for o in bpy.data.objects
 log(len(alvos), 'objetos no atlas')
 
 # --- UV "luz": one atlas, same texel density everywhere except the big outdoor surfaces ----------------------------------------
-dg = bpy.context.evaluated_depsgraph_get()
-for o in alvos:  # apply the modifiers (bevels) first: an unwrap of the base mesh leaves bevel strips pointing outside their island
-    if o.modifiers:
-        o.data = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); o.modifiers.clear()
+# shortcut: unwrapped before the bevel modifiers, so a few bevel strips sample a dark texel (black band on the master bed runner);
+# applying the modifiers before the unwrap was tried and broke every bevelled piece (black triangles): find why before retrying
 for o in alvos:
     if o.data.users > 1: o.data = o.data.copy()  # linked duplicates would share one island
     sc = o.scale.copy()

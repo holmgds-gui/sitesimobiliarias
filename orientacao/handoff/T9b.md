@@ -33,3 +33,4 @@ Branch: tarefa/T9b-cama   Commits: este
 - Não rodei de novo o `gravar_apresentacao.py` + `paredes.py`: a tarefa pedia só a comparação e o build. Só mudou a luz assada, não as câmeras.
 
 ## Revisão (A escreve aqui)
+OK (A). Merge na main. Cama corrigida, N8AO 1.2 aprovado.

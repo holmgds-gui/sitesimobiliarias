@@ -205,5 +205,5 @@ Tarefas enviadas pelo A direto aos agentes, pelo Orca. Cada agente roda na próp
 
 ## Fila (A inicia depois que a T9 entrar na main, porque mexem no 3D ou no App.jsx)
 - T12 — Site mais leve: carregar o 3D sob demanda (import dinâmico de Canvas/Cena), meta < 600 KB de JS inicial.
-- T13 — Vizinhança: casas vizinhas com mais detalhe e carros CC0 (Poly Pizza/Poly Haven, sem chave paga).
+- T13 — Vizinhança: casas vizinhas com mais detalhe e carros CC0 (Poly Pizza/Poly Haven, sem chave paga). status: doing (agente da T9b)
 - T6b — feita pelo A (11/12): as 13 fotos verticais com IA (`blender/ia/retrato`, 720×1280) não foram trocadas. O ganho de realismo é sutil (comparação em `gravacoes/T6b_comparacao.png`, sem deformações), mas elas têm 1/3 a menos de resolução que os renders de 1080×1920, e isso pesa mais num celular de tela densa. Refazer com `--largura 1080`, se a IA voltar a ser usada.

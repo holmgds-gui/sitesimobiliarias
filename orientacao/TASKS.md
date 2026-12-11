@@ -128,7 +128,7 @@ Solução: para cada câmera, uma foto vertical com o mesmo olho e alvo e um fov
 
 ## T6 — IA de realismo nas fotos verticais
 - dono: AG
-- status: todo (desbloqueada pelo A: pode alterar realismo.py, ver abaixo)
+- status: done parcial (13/21; Antigravity pausado). Ver T6b
 - branch: tarefa/T6-retrato-ia
 - depende de: T4
 - pode alterar: `site-sobrado/public/ambientes/retrato/*.jpg`, `D:\Claude\ComfyUI\rodar_retrato.sh` (novo, fora do git), `D:\Claude\ComfyUI\realismo.py` (só a altura, ver desbloqueio; fora do git), `orientacao/handoff/T6.md`, status de T6
@@ -206,4 +206,4 @@ Tarefas enviadas pelo A direto aos agentes, pelo Orca. Cada agente roda na próp
 ## Fila (A inicia depois que a T9 entrar na main, porque mexem no 3D ou no App.jsx)
 - T12 — Site mais leve: carregar o 3D sob demanda (import dinâmico de Canvas/Cena), meta < 600 KB de JS inicial.
 - T13 — Vizinhança: casas vizinhas com mais detalhe e carros CC0 (Poly Pizza/Poly Haven, sem chave paga).
-- T6b — Integrar as 13 fotos verticais com IA que a T6 deixou em `blender/ia/retrato` (comparar e trocar só as que melhoraram).
+- T6b — feita pelo A (11/12): as 13 fotos verticais com IA (`blender/ia/retrato`, 720×1280) não foram trocadas. O ganho de realismo é sutil (comparação em `gravacoes/T6b_comparacao.png`, sem deformações), mas elas têm 1/3 a menos de resolução que os renders de 1080×1920, e isso pesa mais num celular de tela densa. Refazer com `--largura 1080`, se a IA voltar a ser usada.

@@ -1,10 +1,44 @@
 import { useFrame } from '@react-three/fiber'
 import { Environment, Html, useGLTF } from '@react-three/drei'
-import { useEffect, useMemo, useRef } from 'react'
+import { use, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { TIMES } from './dados'
 
 const ACCENT = '#b5643c'
+
+// Cycles lighting baked into lightmaps (blender/assar_luz.py): sky, lamps and bounced light. The sun's direct light stays
+// real-time. Phones and weak machines (same test as App.jsx) get the 1024 px maps.
+const LEVE = matchMedia('(max-width: 760px)').matches || (navigator.hardwareConcurrency || 8) <= 4
+// no bake yet (no luz.json): the house keeps the old real-time look
+const LUZ_P = fetch('/luz/luz.json').then((r) => r.json()).catch(() => null)
+const LUZ = {} // filled when luz.json arrives: the Sun reads it without suspending
+LUZ_P.then((j) => j && Object.assign(LUZ, j))
+const EXPO = 1 // brightness of the baked light + its sun, matched by eye to the photos
+// which map each time of day uses, and how strong
+const MAPA = { dia: ['dia', 1], por: ['dia', 0.55], azul: ['noite', 1] }
+const mapaUrl = (nome) => `/luz/${nome}${LEVE ? '_1k' : ''}.webp`
+const lerMapa = (url) => new THREE.TextureLoader().loadAsync(url).then((t) => Object.assign(t, {
+  flipY: false, channel: 1, colorSpace: THREE.SRGBColorSpace, generateMipmaps: false, minFilter: THREE.LinearFilter,
+}))
+// the baked map replaces hemisphere, ambient and sky-diffuse light (all already in it); sky reflections fade where the map
+// says the sky is hidden, so rooms stop mirroring a bright sky
+const LUZ_CHUNK = THREE.ShaderChunk.lights_fragment_maps
+  .replace('irradiance += lightMapIrradiance;', 'irradiance = lightMapIrradiance;')
+  .replace('iblIrradiance += getIBLIrradiance( geometryNormal );', '')
+  .replace('radiance += iblRadiance;', 'radiance += iblRadiance * clamp( dot( lightMapIrradiance, vec3( 0.2126, 0.7152, 0.0722 ) ) * ceuInv, 0.0, 1.0 );')
+// a three.js update that renames these lines would silently undo the patch
+if (import.meta.env.DEV && LUZ_CHUNK.includes('irradiance += lightMapIrradiance') + LUZ_CHUNK.includes('iblIrradiance +=') + !LUZ_CHUNK.includes('ceuInv')) console.error('Cena.jsx: lights_fragment_maps mudou, o patch do lightmap não pegou')
+const ceuInv = { value: 1 }
+function assado(m, mapa) {
+  m = m.clone()
+  m.lightMap = mapa; m.aoMap = null
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.ceuInv = ceuInv
+    sh.fragmentShader = 'uniform float ceuInv;\n' + sh.fragmentShader.replace('#include <lights_fragment_maps>', LUZ_CHUNK)
+  }
+  m.customProgramCacheKey = () => 'luz'
+  return m
+}
 
 const isShown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true }
 export const isRoom = (o) => o.name.startsWith('room_')
@@ -21,8 +55,8 @@ const PALETTE = {
   copa2: '#97ab7c', tronco: '#6f5d4c', asfalto: '#56585d', calcada: '#ddd8cf', faixa: '#f4f4ee', poste: '#3b3c3f', janela: '#7c8a95', caixilho: '#2b2c2e',
 }
 const TINT = { viz_areia: '#e0d3bf', viz_concreto: '#a9a7a2', viz_grafite: '#4a4a4c' }
-function styleMaterials(scene) {
-  const made = {}
+function styleMaterials(scene, mapa) {
+  const made = {}, baked = new Map(), lit = []
   const glass = new THREE.MeshPhysicalMaterial({
     color: '#b9cad3', transparent: true, opacity: 0.3, roughness: 0.04, metalness: 0.2, envMapIntensity: 1.8,
     emissive: '#ffc283', emissiveIntensity: 0, depthWrite: false,
@@ -33,7 +67,7 @@ function styleMaterials(scene) {
     if (!o.isMesh || isRoom(o)) return
     o.castShadow = o.receiveShadow = true
     const n = o.material.name
-    if (n === 'vidro') o.material = glass
+    if (n === 'vidro') { o.material = glass; o.castShadow = false } // the real-time sun must reach the rooms
     else if (n === 'agua') { o.material = water; o.castShadow = false }
     else if (n === 'luz') { o.material = light; o.castShadow = false }
     else if (n === 'arvore_card') {
@@ -53,12 +87,18 @@ function styleMaterials(scene) {
       o.material.roughness = n === 'madeira' ? 0.6 : 0.92
       if (n === 'janela') { o.material.emissive.set('#ffcf96'); made.janela = o.material }
     }
+    if (mapa && o.geometry.attributes.uv1 && o.material !== glass && o.material !== water && o.material !== light) {
+      if (!baked.has(o.material)) { const b = assado(o.material, mapa); baked.set(o.material, b); lit.push(b) }
+      o.material = baked.get(o.material)
+    }
   })
-  return { glass, light, ...made }
+  return { glass, light, lit, ...made }
 }
 
 export function House({ mode, time, selected, hovered, highlight, interactive, interior, setHovered, onSelect, onReady, onOpen }) {
   const { scene } = useGLTF('/sobrado.glb')
+  const luz = use(LUZ_P)
+  const dia = luz ? use(mapaP('dia')) : null
   const { roof, upper, rooms, mats } = useMemo(() => {
     const rooms = []
     scene.traverse((o) => {
@@ -68,7 +108,7 @@ export function House({ mode, time, selected, hovered, highlight, interactive, i
         rooms.push(o)
       }
     })
-    const mats = styleMaterials(scene)
+    const mats = styleMaterials(scene, dia)
     scene.position.set(-15, 0, 7.5) // our lot's centre at the origin
     scene.updateMatrixWorld(true)
     // centres and floor height taken once, while every floor is in place
@@ -97,6 +137,16 @@ export function House({ mode, time, selected, hovered, highlight, interactive, i
     mats.glass.emissiveIntensity += (g * 1.8 - mats.glass.emissiveIntensity) * k
     mats.light.emissiveIntensity += ((0.3 + g * 5) - mats.light.emissiveIntensity) * k
     if (mats.janela) mats.janela.emissiveIntensity += (g * 0.7 - mats.janela.emissiveIntensity) * k
+    if (!luz) return
+    // baked light: the night map once it has loaded (the day map dimmed meanwhile), the day map dimmed at sunset
+    const [nome, forca] = MAPA[time], mapa = MAPAS[nome]?.pronto || dia, f = mapa === dia ? (nome === 'dia' ? forca : 0.15) : forca
+    if (nome === 'noite') mapaP('noite')
+    const info = luz[mapa === dia ? 'dia' : 'noite']
+    for (const m of mats.lit) {
+      m.lightMap = mapa
+      m.lightMapIntensity += (Math.PI * info.escala * EXPO * f - m.lightMapIntensity) * k
+    }
+    ceuInv.value = 1 / (Math.PI * info.ceu * EXPO * f + 1e-4)
   })
 
   return (
@@ -129,9 +179,11 @@ export function Sun({ time, small }) {
   const t = TIMES[time]
   useFrame((_, dt) => {
     const k = 1 - Math.exp(-dt * 3), l = ref.current
-    l.position.lerp(new THREE.Vector3(...t.sun), k)
-    l.color.lerp(new THREE.Color(t.color), k)
-    l.intensity += (t.sunI - l.intensity) * k
+    // by day, the very sun the lightmap left out (same direction, colour and strength as the Cycles photos)
+    const sol = time === 'dia' && LUZ.sol ? { sun: LUZ.sol.pos, color: LUZ.sol.cor, sunI: LUZ.sol.forca * EXPO } : t
+    l.position.lerp(new THREE.Vector3(...sol.sun), k)
+    l.color.lerp(new THREE.Color(sol.color), k)
+    l.intensity += (sol.sunI - l.intensity) * k
   })
   const s = small ? 1024 : 2048
   return (
@@ -153,6 +205,17 @@ export function Pins({ rooms, mode, selected, onSelect }) {
         <button className="pin" onClick={() => onSelect(r)}><i />{r.userData.nome}</button>
       </Html>
     ))
+}
+
+// each map is fetched once; `pronto` is set when it has loaded
+const MAPAS = {}
+function mapaP(nome) {
+  if (!MAPAS[nome]) {
+    const p = lerMapa(mapaUrl(nome))
+    MAPAS[nome] = { p }
+    p.then((t) => { MAPAS[nome].pronto = t })
+  }
+  return MAPAS[nome].p
 }
 
 useGLTF.preload('/sobrado.glb')

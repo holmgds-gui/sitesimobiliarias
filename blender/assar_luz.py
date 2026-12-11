@@ -1,7 +1,8 @@
 # Bakes the Cycles lighting of the photos into lightmaps for the site's 3D and exports the GLB. Nothing is saved to the .blend.
 #   F:\Blender\blender.exe -b sobrado.blend -P assar_luz.py -- [--amostras 128] [--passes 4] [--tam 2048] [--sem-noite] [--leve] [> log.txt]
 # GPU (HIP) only, with ComfyUI closed: the CPU overheats on long Cycles jobs. Max 128 samples; 2 min of rest between bakes.
-# Output (site-sobrado/public): sobrado.glb (UV "luz" = TEXCOORD_1), luz/dia.webp, luz/noite.webp (+ *_1k.webp for phones), luz/luz.json
+# Output (site-sobrado/public): sobrado.glb (UV "luz" = TEXCOORD_1), luz/dia.webp, luz/noite.webp (+ *_1k.webp for phones), luz/luz.json,
+#   and the same for the neighbourhood (objects under "Entorno") in its own atlas: luz/entorno_dia.webp, luz/entorno_noite.webp
 #   dia   = sky + lamps (direct and bounced) + the sun's bounce. The sun's direct light stays real-time on the site (sharp shadows,
 #           other times of day), so it is left out of the map; luz.json gives the site the same sun the bake used.
 #   noite = blue-hour sky + lamps, no sun.
@@ -71,14 +72,22 @@ salas = [o for o in bpy.data.objects if o.name.startswith('room_')]
 for o in salas: o.hide_render = True  # invisible click targets on the site, never occluders
 
 FORA = {'vidro', 'agua', 'luz', 'arvore_card', 'espelho', 'sala', 'grass_medium_01', 'potted_plant_02_leaves',
-        'pachira_aquatica_01_leaves', 'shrub_02', 'shrub_04', 'hanging_picture_frame_01_glass', 'modern_ceiling_lamp_01_glass'}
-alvos = [o for o in bpy.data.objects
-         if o.type == 'MESH' and o.visible_get() and raiz(o).name in ('Terreo', 'Superior', 'Telhado', 'Terreno')
-         and not o.name.startswith('dining_chair_02')  # its unwrap gives islands that cover half the atlas each: real-time light only
-         and len(o.data.polygons) and o.data.materials and not any(m is None or m.name in FORA for m in o.data.materials)]
-log(len(alvos), 'objetos no atlas')
+        'pachira_aquatica_01_leaves', 'shrub_02', 'shrub_04', 'arbusto_card', 'hanging_picture_frame_01_glass', 'modern_ceiling_lamp_01_glass'}
+# two atlases: the house, and the neighbourhood (neighbours, street, cars) in its own map so it never takes texels from the house.
+# `longe`: objects seen only from far, at a fraction of the density
+GRUPOS = {'casa': dict(raizes=('Terreo', 'Superior', 'Telhado', 'Terreno'), prefixo='',
+                       longe=lambda o: 0.25 if raiz(o).name in ('Terreno', 'Telhado') else 1),
+          'entorno': dict(raizes=('Entorno',), prefixo='entorno_',
+                          longe=lambda o: 0.08 if 'grama' in o.name else 0.4 if any(k in o.name for k in ('asfalto', 'calcada', 'faixa')) else 1)}
+for nome, g in GRUPOS.items():
+    g['alvos'] = [o for o in bpy.data.objects
+                  if o.type == 'MESH' and o.visible_get() and raiz(o).name in g['raizes']
+                  and not o.name.startswith('dining_chair_02')  # its unwrap gives islands that cover half the atlas each: real-time light only
+                  and len(o.data.polygons) and o.data.materials and not any(m is None or m.name in FORA for m in o.data.materials)]
+    log(nome, len(g['alvos']), 'objetos no atlas')
+alvos = [o for g in GRUPOS.values() for o in g['alvos']]
 
-# --- UV "luz": one atlas, same texel density everywhere except the big outdoor surfaces ----------------------------------------
+# --- UV "luz": one atlas per group, same texel density everywhere except the far surfaces ---------------------------------------
 for o in alvos:
     if o.data.users > 1: o.data = o.data.copy()  # linked duplicates would share one island
     sc = o.scale.copy()
@@ -91,26 +100,17 @@ for o in alvos:
     if not len(uv): uv.new(name='UVMap')
     uv.active = uv.new(name='luz')
     uv.active_index = len(uv) - 1
-bpy.ops.object.select_all(action='DESELECT')
-for o in alvos: o.select_set(True)
-bpy.context.view_layer.objects.active = alvos[0]
-bpy.ops.object.mode_set(mode='EDIT')
-bpy.ops.mesh.select_all(action='SELECT')
-bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0, area_weight=0, scale_to_bounds=False)
-bpy.ops.uv.average_islands_scale()
-bpy.ops.object.mode_set(mode='OBJECT')
-for o in alvos:  # lawn, pavements and the roof are seen from far: a quarter of the density
-    if raiz(o).name in ('Terreno', 'Telhado'):
-        d = o.data.uv_layers['luz'].data; a = np.empty(len(d) * 2, np.float32); d.foreach_get('uv', a); d.foreach_set('uv', a * 0.25)
-bpy.ops.object.mode_set(mode='EDIT')
-bpy.ops.mesh.select_all(action='SELECT')
-bpy.ops.uv.select_all(action='SELECT')
-bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=MARGEM / TAM, shape_method='AABB')
-bpy.ops.object.mode_set(mode='OBJECT')
-def densidade():  # cm per texel, real area / atlas area over all islands
+def editar(objs, *ops):
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objs: o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
+    for op in ops: op()
+    bpy.ops.object.mode_set(mode='OBJECT')
+def densidade(objs):  # cm per texel, real area / atlas area over all islands
     import bmesh
     area3, area2 = 0.0, 0.0
-    for o in alvos:
+    for o in objs:
         bm = bmesh.new(); bm.from_mesh(o.data); lay = bm.loops.layers.uv['luz']
         for f in bm.faces:
             area3 += f.calc_area()
@@ -118,18 +118,25 @@ def densidade():  # cm per texel, real area / atlas area over all islands
             area2 += abs(sum(p[i].x * p[i - 1].y - p[i - 1].x * p[i].y for i in range(len(p)))) / 2
         bm.free()
     return 100 * math.sqrt(area3 / max(area2, 1e-9)) / TAM
-log('atlas pronto', f'{densidade():.1f} cm/texel (media, terreno e telhado 4x maiores)')
+for nome, g in GRUPOS.items():
+    editar(g['alvos'], lambda: bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0, area_weight=0, scale_to_bounds=False),
+           bpy.ops.uv.average_islands_scale)
+    for o in g['alvos']:
+        f = g['longe'](o)
+        if f != 1:
+            d = o.data.uv_layers['luz'].data; a = np.empty(len(d) * 2, np.float32); d.foreach_get('uv', a); d.foreach_set('uv', a * f)
+    editar(g['alvos'], lambda: bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=MARGEM / TAM, shape_method='AABB'))
+    log(nome, 'atlas pronto', f'{densidade(g["alvos"]):.1f} cm/texel (media, as superficies longe ficam maiores)')
 
-# --- bake setup: a float image node, active in every material of the atlas objects ---------------------------------------------
-img = bpy.data.images.new('luz_bake', TAM, TAM, float_buffer=True, alpha=True)
-img.colorspace_settings.name = 'Non-Color'
-mats = {m for o in alvos for m in o.data.materials}
-nos = []
-for m in mats:
-
+# --- bake setup: per group a float image; one image node, active, in every material of the atlas objects -----------------------
+for g in GRUPOS.values():
+    g['img'] = bpy.data.images.new('luz_bake', TAM, TAM, float_buffer=True, alpha=True)
+    g['img'].colorspace_settings.name = 'Non-Color'
+    g['mats'] = {m for o in g['alvos'] for m in o.data.materials}
+nos = {}
+for m in {m for g in GRUPOS.values() for m in g['mats']}:
     nt = m.node_tree
-
-    n = nt.nodes.new('ShaderNodeTexImage'); n.image = img; nt.nodes.active = n; nos.append((nt, n))
+    n = nt.nodes.new('ShaderNodeTexImage'); nt.nodes.active = n; nos[m] = (nt, n)
 if 'ao_casa' in bpy.data.images: bpy.data.images.remove(bpy.data.images['ao_casa'])
 
 sol = bpy.data.objects['Sol']
@@ -139,38 +146,46 @@ ambiente = next(n for n in s.world.node_tree.nodes if n.type == 'TEX_ENVIRONMENT
 forca_ceu, img_ceu = fundo.inputs['Strength'].default_value, ambiente.image
 
 primeiro = [True]
-# Cycles bakes object by object with a fixed cost each (~4 s x 505 objects per pass), so the bake runs on ONE joined copy
-# (modifiers applied, same UVs and materials); the originals are hidden from render meanwhile, so nothing is doubled
+# Cycles bakes object by object with a fixed cost each (~4 s x 505 objects per pass), so each group bakes as ONE joined copy
+# (modifiers applied, same UVs and materials); while a group bakes, its originals are hidden from render, so nothing is doubled
 dg = bpy.context.evaluated_depsgraph_get()
-copias = []
-for o in alvos:
-    c = bpy.data.objects.new('_bake_' + o.name, bpy.data.meshes.new_from_object(o.evaluated_get(dg)))
-    c.matrix_world = o.matrix_world.copy()
-    uv = c.data.uv_layers  # join merges UV layers by slot: give every copy the same two, or "luz" gets other UVs
-    for l in [l for l in uv if l.name != 'luz' and l != uv[0]]: uv.remove(l)
-    if uv[0].name != 'luz': uv[0].name = 'UVMap'
-    s.collection.objects.link(c); copias.append(c)
-for o in alvos: o.hide_render = True
-bpy.ops.object.select_all(action='DESELECT')
-for c in copias: c.select_set(True)
-bpy.context.view_layer.objects.active = copias[0]
-bpy.ops.object.join()
-junto = copias[0]
-log('copia unida:', len(junto.data.polygons), 'faces')
+for nome, g in GRUPOS.items():
+    copias = []
+    for o in g['alvos']:
+        c = bpy.data.objects.new('_bake_' + o.name, bpy.data.meshes.new_from_object(o.evaluated_get(dg)))
+        c.matrix_world = o.matrix_world.copy()
+        uv = c.data.uv_layers  # join merges UV layers by slot: give every copy the same two, or "luz" gets other UVs
+        for l in [l for l in uv if l.name != 'luz' and l != uv[0]]: uv.remove(l)
+        if uv[0].name != 'luz': uv[0].name = 'UVMap'
+        s.collection.objects.link(c); copias.append(c)
+    bpy.ops.object.select_all(action='DESELECT')
+    for c in copias: c.select_set(True)
+    bpy.context.view_layer.objects.active = copias[0]
+    bpy.ops.object.join()
+    g['junto'] = copias[0]; g['junto'].hide_render = True
+    log(nome, 'copia unida:', len(g['junto'].data.polygons), 'faces')
 
 def assar(filtro, nome):
     if not primeiro[0]: log('pausa de 2 min (calor)'); time.sleep(120)
     primeiro[0] = False
-    t = time.time()
-    bpy.ops.object.select_all(action='DESELECT'); junto.select_set(True); bpy.context.view_layer.objects.active = junto
-    tot = np.zeros(TAM * TAM * 4, np.float32)
-    for k in range(PASSES):  # bakes don't denoise: average PASSES bakes with different seeds (128 samples each at most)
-        s.cycles.seed = k
-        img.pixels.foreach_set(np.zeros(TAM * TAM * 4, np.float32))
-        bpy.ops.object.bake(type='DIFFUSE', pass_filter=filtro, uv_layer='luz', margin=0, use_clear=False)
-        px = np.empty(TAM * TAM * 4, np.float32); img.pixels.foreach_get(px); tot += px
-    log(f'bake {nome}: {time.time() - t:.0f}s')
-    return (tot / PASSES).reshape(TAM, TAM, 4)
+    out = {}
+    for gn, g in GRUPOS.items():
+        t = time.time()
+        for o in g['alvos']: o.hide_render = True
+        g['junto'].hide_render = False
+        for m in g['mats']: nos[m][1].image = g['img']
+        bpy.ops.object.select_all(action='DESELECT'); g['junto'].select_set(True); bpy.context.view_layer.objects.active = g['junto']
+        tot = np.zeros(TAM * TAM * 4, np.float32)
+        for k in range(PASSES):  # bakes don't denoise: average PASSES bakes with different seeds (128 samples each at most)
+            s.cycles.seed = k
+            g['img'].pixels.foreach_set(np.zeros(TAM * TAM * 4, np.float32))
+            bpy.ops.object.bake(type='DIFFUSE', pass_filter=filtro, uv_layer='luz', margin=0, use_clear=False)
+            px = np.empty(TAM * TAM * 4, np.float32); g['img'].pixels.foreach_get(px); tot += px
+        for o in g['alvos']: o.hide_render = False
+        g['junto'].hide_render = True
+        out[gn] = (tot / PASSES).reshape(TAM, TAM, 4)
+        log(f'bake {nome} ({gn}): {time.time() - t:.0f}s')
+    return out
 
 def margem(x, m):  # EXTEND-like margin: grow islands MARGEM px into empty texels
     x, m = x.copy(), m.copy()
@@ -189,18 +204,19 @@ def luzes(sol_on, lamp_on, ceu):
 
 luzes(True, False, 0.0); a = assar({'INDIRECT'}, 'sol rebatido')
 luzes(False, True, forca_ceu); b = assar({'DIRECT', 'INDIRECT'}, 'ceu + lampadas')
-dia = a[..., :3] + b[..., :3]
-cobre = b[..., 3] > 0  # texels inside islands or their margin
-mapas = {'dia': dia}
+for gn, g in GRUPOS.items():
+    g['mapas'] = {'dia': a[gn][..., :3] + b[gn][..., :3]}
+    g['cobre'] = b[gn][..., 3] > 0  # texels inside islands or their margin
 if NOITE:
     ambiente.image = bpy.data.images.load(os.path.join(PUB, 'ceu', 'hora_azul_luz.hdr'))
     luzes(False, True, forca_ceu * 0.32)  # same day/night sky ratio as the site (TIMES env 0.5 -> 0.16)
-    mapas['noite'] = assar({'DIRECT', 'INDIRECT'}, 'noite')[..., :3]
+    n = assar({'DIRECT', 'INDIRECT'}, 'noite')
+    for gn, g in GRUPOS.items(): g['mapas']['noite'] = n[gn][..., :3]
     ambiente.image = img_ceu
 luzes(True, True, forca_ceu)
-bpy.data.objects.remove(junto)
-for o in alvos: o.hide_render = False
-log('cobertura do atlas', f'{cobre.mean():.1%}')
+for g in GRUPOS.values():
+    bpy.data.objects.remove(g['junto'])
+    log('cobertura do atlas', f'{g["cobre"].mean():.1%}')
 
 # --- denoise lightly inside islands (normalised blur, so empty atlas space never bleeds in), encode, save ---------------------
 def borrar(x, m, r=2):
@@ -226,16 +242,17 @@ def salvar(rgb, caminho):
     bpy.data.images.remove(im)
 
 info = {'tamanho': TAM, 'amostras': AMOSTRAS * PASSES}
-for nome, lin in mapas.items():
-    lin = margem(borrar(np.maximum(lin, 0), cobre), cobre)
-    lum = (lin @ np.array([0.2126, 0.7152, 0.0722], np.float32))[cobre]
-    escala = float(np.percentile(lum, 99.7)) * 1.15  # a few hot spots (lamp shades) may clip
-    enc = srgb(np.clip(lin / escala, 0, 1))
-    salvar(enc, os.path.join(LUZ, f'{nome}.webp'))
-    meio = srgb(np.clip((lin.reshape(TAM // 2, 2, TAM // 2, 2, 3).mean((1, 3))) / escala, 0, 1))
-    salvar(meio, os.path.join(LUZ, f'{nome}_1k.webp'))
-    info[nome] = {'escala': escala, 'ceu': float(np.percentile(lum, 97))}  # 'ceu': irradiance of an open, sky-lit surface
-    log(nome, f'escala {escala:.4f}', 'ceu', round(info[nome]['ceu'], 4))
+for gn, g in GRUPOS.items():
+    cobre = g['cobre']
+    for nome, lin in g['mapas'].items():
+        lin = margem(borrar(np.maximum(lin, 0), cobre), cobre)
+        lum = (lin @ np.array([0.2126, 0.7152, 0.0722], np.float32))[cobre]
+        escala = float(np.percentile(lum, 99.7)) * 1.15  # a few hot spots (lamp shades) may clip
+        arq = g['prefixo'] + nome
+        salvar(srgb(np.clip(lin / escala, 0, 1)), os.path.join(LUZ, f'{arq}.webp'))
+        salvar(srgb(np.clip((lin.reshape(TAM // 2, 2, TAM // 2, 2, 3).mean((1, 3))) / escala, 0, 1)), os.path.join(LUZ, f'{arq}_1k.webp'))
+        info[arq] = {'escala': escala, 'ceu': float(np.percentile(lum, 97))}  # 'ceu': irradiance of an open, sky-lit surface
+        log(arq, f'escala {escala:.4f}', 'ceu', round(info[arq]['ceu'], 4))
 
 # the real-time sun the site must use for "dia": the one left out of the bake
 d = sol.matrix_world.to_quaternion() @ Vector((0, 0, -1))  # light travel direction (blender)
@@ -245,8 +262,8 @@ info['sol'] = {'pos': [round(-d.x * 60, 2), round(-d.z * 60, 2), round(d.y * 60,
 json.dump(info, open(os.path.join(LUZ, 'luz.json'), 'w'), indent=1)
 
 # --- GLB: no bake nodes left behind --------------------------------------------------------------------------------------------
-for nt, n in nos: nt.nodes.remove(n)
-bpy.data.images.remove(img)
+for nt, n in nos.values(): nt.nodes.remove(n)
+for g in GRUPOS.values(): bpy.data.images.remove(g['img'])
 bpy.ops.object.select_all(action='DESELECT')
 for o in salas: o.hide_render = False
 for o in alvos: o.data.uv_layers.active_index = 0  # textures keep TEXCOORD_0; "luz" goes out as TEXCOORD_1

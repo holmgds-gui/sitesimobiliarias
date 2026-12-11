@@ -204,6 +204,6 @@ Tarefas enviadas pelo A direto aos agentes, pelo Orca. Cada agente roda na próp
 - validação: build; gravação só pela roda e `gravar_apresentacao.py` + `paredes.py` → 0 trechos dentro do tour (exceção: rua à noite)
 
 ## Fila (A inicia depois que a T9 entrar na main, porque mexem no 3D ou no App.jsx)
-- T12 — Site mais leve. status: done (11/12): JS inicial 510 → 79 KB gzip; 3D em `src/Palco.jsx`, carregado sob demanda. **status: review** (B, branch `tarefa/T12-leve`, ver `handoff/T12.md`: JS inicial 510 → 79 KB gzip).
-- T13 — Vizinhança: casas vizinhas com mais detalhe e carros CC0 (Poly Pizza/Poly Haven, sem chave paga). status: doing (agente da T9b)
+- T12 — Site mais leve. status: done (11/12): JS inicial 510 → 79 KB gzip; 3D em `src/Palco.jsx`, carregado sob demanda.
+- T13 — Vizinhança: casas vizinhas com mais detalhe e folhagem. status: done (11/12, ver `handoff/T13.md`); carros CC0 pendentes (nenhum realista acessível sem chave).
 - T6b — feita pelo A (11/12): as 13 fotos verticais com IA (`blender/ia/retrato`, 720×1280) não foram trocadas. O ganho de realismo é sutil (comparação em `gravacoes/T6b_comparacao.png`, sem deformações), mas elas têm 1/3 a menos de resolução que os renders de 1080×1920, e isso pesa mais num celular de tela densa. Refazer com `--largura 1080`, se a IA voltar a ser usada.

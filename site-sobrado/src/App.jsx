@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ChamadaTour, Contato, Ficha, Galeria, Icon, Lightbox, Localizacao, OImovel, Plantas, Rodape, Simulador } from './Secoes'
 import { IMOVEL, brl, zap } from './dados'
 

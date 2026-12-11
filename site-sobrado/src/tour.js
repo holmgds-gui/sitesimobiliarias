@@ -64,14 +64,17 @@ function perna(pts, estilo, extra) {
 }
 
 // walking: look at the farthest point of the walk still in sight (1-5 m ahead), sampled every 5 cm and averaged
-// over ±0.6 m so corners turn smoothly
+// over ±0.6 m so corners turn smoothly. Near the end the walk goes on, for the look, along the final view: aiming at
+// the end point itself faced whatever stands past it (Sala de estar: entering from the garage faced the sofa wall)
 function olhares(g, w) {
-  const n = Math.max(2, Math.ceil(w.L / 0.05)), cru = []
+  const n = Math.max(2, Math.ceil(w.L / 0.05)), cru = [], fim = w.curva.getPointAt(1)
+  const dB = new THREE.Vector3(w.dirB.x, 0, w.dirB.z).normalize()
+  const ponto = (v) => v <= 1 ? w.curva.getPointAt(v) : fim.clone().addScaledVector(dB, (v - 1) * w.L)
   for (let i = 0; i <= n; i++) {
     const s = i / n, olho = w.curva.getPointAt(s)
-    let u = Math.min(1, s + 1 / w.L)
-    for (let m = 1.5; m <= 5; m += 0.5) { const v = s + m / w.L; if (v > 1 || (g && !visivel(g, olho, w.curva.getPointAt(v)))) break; u = v }
-    const d = u > s + 1e-4 ? w.curva.getPointAt(u).sub(olho) : w.dirB.clone()
+    let alvo = ponto(s + 1 / w.L)
+    for (let m = 1.5; m <= 5; m += 0.5) { const q = ponto(s + m / w.L); if (g && !visivel(g, olho, q)) break; alvo = q }
+    const d = alvo.distanceTo(olho) > 1e-3 ? alvo.sub(olho) : w.dirB.clone()
     d.y *= 0.3
     cru.push(d.normalize())
   }

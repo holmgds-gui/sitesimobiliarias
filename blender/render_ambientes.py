@@ -68,7 +68,7 @@ def slug(n):
 env = next(n for n in s.world.node_tree.nodes if n.type == 'TEX_ENVIRONMENT'); ceu_dia = env.image
 sol = bpy.data.objects.get('Sol'); sol_dia = sol.data.energy if sol else 0
 fundo = next(n for n in s.world.node_tree.nodes if n.type == 'BACKGROUND').inputs['Strength']; fundo_dia = fundo.default_value
-CEU_NOITE = 0.15  # sky strength at night, as a fraction of the day's (the site's Noite uses env 0.16)
+CEU_NOITE = 0.35  # sky strength at night, as a fraction of the day's; with the noite camera's exposicao it matches the 3D Noite's brightness
 def hora(h):
     noite = h == 'azul'
     fundo.default_value = fundo_dia * (CEU_NOITE if noite else 1)

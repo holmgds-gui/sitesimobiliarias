@@ -144,7 +144,7 @@ Solução: para cada câmera, uma foto vertical com o mesmo olho e alvo e um fov
 # Próxima rodada (10/12/2026)
 
 ## T7 — Sala de estar: novo enquadramento
-- dono: B
+- dono: B (agente Claude via Orca; reatribuída do claude2 em 11/12)
 - status: todo
 - branch: tarefa/T7-sala-estar
 - depende de: — (T6 roda em paralelo; ela só mexe em `public/ambientes/retrato/`. Se a T6 já tiver trocado a `retrato/sala-de-estar.jpg`, a sua versão nova vence: avise no handoff para a T6 refazer só ela com a IA)
@@ -162,7 +162,7 @@ Solução: para cada câmera, uma foto vertical com o mesmo olho e alvo e um fov
   3. Uma imagem lado a lado (antes | depois, horizontal e vertical) em `gravacoes/T7.png`.
 
 ## T8 — Parada "À noite" com foto realista
-- dono: B
+- dono: B (agente Claude via Orca; reatribuída do claude2 em 11/12)
 - status: todo
 - branch: tarefa/T8-noite
 - depende de: T7 (as duas mexem em cameras.json: comece pela branch da T7 depois do merge)
@@ -202,3 +202,8 @@ Tarefas enviadas pelo A direto aos agentes, pelo Orca. Cada agente roda na próp
 - pode alterar: `src/tour.js`, `src/caminho.js`, `ENTRADAS` em `src/dados.js`, `orientacao/handoff/T11.md`
 - NÃO tocar: `App.jsx`, `Cena.jsx` (T9), `Secoes.jsx`, `styles.css`, `cameras.json`, `public/`, `blender/`
 - validação: build; gravação só pela roda e `gravar_apresentacao.py` + `paredes.py` → 0 trechos dentro do tour (exceção: rua à noite)
+
+## Fila (A inicia depois que a T9 entrar na main, porque mexem no 3D ou no App.jsx)
+- T12 — Site mais leve: carregar o 3D sob demanda (import dinâmico de Canvas/Cena), meta < 600 KB de JS inicial.
+- T13 — Vizinhança: casas vizinhas com mais detalhe e carros CC0 (Poly Pizza/Poly Haven, sem chave paga).
+- T6b — Integrar as 13 fotos verticais com IA que a T6 deixou em `blender/ia/retrato` (comparar e trocar só as que melhoraram).

@@ -16,7 +16,7 @@ def opt(nome, padrao):
     return int(args[args.index(nome) + 1]) if nome in args else padrao
 AMOSTRAS, TAM, PASSES = min(128, opt('--amostras', 128)), opt('--tam', 2048), opt('--passes', 4)
 NOITE = '--sem-noite' not in args
-MARGEM = max(4, TAM // 256)  # px; still >= 4 px after halving for the phone version
+MARGEM = max(4, TAM // 512)  # px; 2 px in the phone version: enough for bilinear (no mipmaps), and the 2 px blur can't cross it
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 PUB = os.path.join(AQUI, '..', 'site-sobrado', 'public')
@@ -74,12 +74,11 @@ FORA = {'vidro', 'agua', 'luz', 'arvore_card', 'espelho', 'sala', 'grass_medium_
         'pachira_aquatica_01_leaves', 'shrub_02', 'shrub_04', 'hanging_picture_frame_01_glass', 'modern_ceiling_lamp_01_glass'}
 alvos = [o for o in bpy.data.objects
          if o.type == 'MESH' and o.visible_get() and raiz(o).name in ('Terreo', 'Superior', 'Telhado', 'Terreno')
+         and not o.name.startswith('dining_chair_02')  # its unwrap gives islands that cover half the atlas each: real-time light only
          and len(o.data.polygons) and o.data.materials and not any(m is None or m.name in FORA for m in o.data.materials)]
 log(len(alvos), 'objetos no atlas')
 
 # --- UV "luz": one atlas, same texel density everywhere except the big outdoor surfaces ----------------------------------------
-# shortcut: unwrapped before the bevel modifiers, so a few bevel strips sample a dark texel (black band on the master bed runner);
-# applying the modifiers before the unwrap was tried and broke every bevelled piece (black triangles): find why before retrying
 for o in alvos:
     if o.data.users > 1: o.data = o.data.copy()  # linked duplicates would share one island
     sc = o.scale.copy()
@@ -147,6 +146,9 @@ copias = []
 for o in alvos:
     c = bpy.data.objects.new('_bake_' + o.name, bpy.data.meshes.new_from_object(o.evaluated_get(dg)))
     c.matrix_world = o.matrix_world.copy()
+    uv = c.data.uv_layers  # join merges UV layers by slot: give every copy the same two, or "luz" gets other UVs
+    for l in [l for l in uv if l.name != 'luz' and l != uv[0]]: uv.remove(l)
+    if uv[0].name != 'luz': uv[0].name = 'UVMap'
     s.collection.objects.link(c); copias.append(c)
 for o in alvos: o.hide_render = True
 bpy.ops.object.select_all(action='DESELECT')

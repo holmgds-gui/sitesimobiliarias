@@ -528,7 +528,7 @@ export default function App() {
             </EffectComposer>
           ) : (
             <EffectComposer multisampling={4}>
-              <N8AO aoRadius={1.4} intensity={2.4} distanceFalloff={0.7} halfRes />
+              <N8AO aoRadius={1.4} intensity={1.2} distanceFalloff={0.7} halfRes />
               <Bloom intensity={0.12 + t.glow * 0.8} luminanceThreshold={1} mipmapBlur />
               <ToneMapping mode={ToneMappingMode.AGX} />
               <Vignette offset={0.32} darkness={0.4} />

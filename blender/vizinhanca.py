@@ -1,6 +1,7 @@
-# Neighbourhood detail for the site's 3D (T13): parapets and eaves on the neighbour houses, street walls and gates, shrubs the
-# GLB can carry, and four cars. Everything it makes is tagged (t13=1) and rebuilt from scratch on each run.
-#   F:\Blender\blender.exe -b sobrado.blend -P vizinhanca.py -- [--salvar]      (without --salvar nothing is written)
+# Neighbourhood detail for the site's 3D (T13): parapets and eaves on the neighbour houses, street walls and gates, and shrub
+# cards the GLB can carry. Everything it makes is tagged (t13=1) and rebuilt from scratch on each run. No cars: no realistic
+# CC0 car could be had (Poly Haven has none, Poly Pizza needs an API key), and a home-made box car looked like a scale model.
+#   F:\Blender\blender.exe -b sobrado.blend -P vizinhanca.py -- [--salvar] [--atlas]   (--atlas re-renders tex/arbusto_atlas.png on the GPU)
 # Then run assar_luz.py (lightmaps + GLB) and, if walls near the house changed, caminhos.py.
 import bpy, bmesh, math, random, sys
 from mathutils import Matrix, Vector
@@ -13,17 +14,6 @@ for o in [o for o in bpy.data.objects if o.get('t13')]:
 for me in [m for m in bpy.data.meshes if m.get('t13') and not m.users]: bpy.data.meshes.remove(me)
 
 ENT = bpy.data.objects['Entorno']
-def mat(nome, cor=None, metal=0.0, rug=0.5, emis=None):
-    m = bpy.data.materials.get(nome)
-    if m is None:
-        m = bpy.data.materials.new(nome); m.use_nodes = True
-    b = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
-    if cor:
-        b.inputs['Base Color'].default_value = (*[(int(cor[i:i + 2], 16) / 255) ** 2.2 for i in (1, 3, 5)], 1)
-        b.inputs['Metallic'].default_value = metal; b.inputs['Roughness'].default_value = rug
-        if emis: b.inputs['Emission Color'].default_value = (*[(int(emis[i:i + 2], 16) / 255) ** 2.2 for i in (1, 3, 5)], 1); b.inputs['Emission Strength'].default_value = 1.0
-    return m
-
 def objeto(nome, bm, mats, pai=ENT, render=True):
     me = bpy.data.meshes.new(nome); bm.to_mesh(me); bm.free(); me['t13'] = 1
     for m in mats: me.materials.append(m)
@@ -107,67 +97,73 @@ for lado, xf, dx in (('perto', 29.85, -1), ('longe', 44.15, 1)):
 objeto('T13_muros', bm_m, [muro, concreto]); objeto('T13_portoes', bm_p, [slat_m, madeira])
 log(n_lotes, 'lotes com muro e portão')
 
-# --- 3. shrubs the GLB can carry: the 76 render shrubs are geometry-node clusters of Poly Haven shrub_04 over an 80-face dome,
-# far too heavy for the site; the site gets the dome itself, made lumpy, in leaf green (one shared mesh, ~80 faces each)
-leve = bpy.data.meshes['arbusto_domo'].copy(); leve.name = 'arbusto_site'; leve['t13'] = 1
-rv = random.Random(7)
-for v in leve.vertices: v.co *= 1.12 + rv.uniform(-0.08, 0.08)  # the shrub instances stick out of the dome by ~10 %
-leve.materials.clear(); leve.materials.append(mat('arbusto_site', '#55703c', 0.0, 0.95))
-for p in leve.polygons: p.use_smooth = True
-n_arb = 0
+# --- 3. shrubs the GLB can carry: the 76 render shrubs are geometry-node clusters of Poly Haven shrub_04 (CC0) over a dome,
+# far too heavy for the site. Like the trees (arvore_card), the site gets a card: two crossed vertical planes and one
+# horizontal, textured with Cycles renders of one real shrub (side, side, top) -> tex/arbusto_atlas.png, 1536 x 512
+import os
+REF = bpy.data.objects['arbusto_0']
+dg = bpy.context.evaluated_depsgraph_get()
+pts = [REF.matrix_world @ Vector(v) for v in REF.evaluated_get(dg).bound_box]
+for inst in dg.object_instances:  # the leaves are GN instances: bound_box only covers the dome
+    if inst.is_instance and inst.parent and inst.parent.original == REF:
+        pts += [inst.matrix_world @ Vector(v) for v in inst.object.bound_box]
+lo = Vector([min(p[i] for p in pts) for i in range(3)]); hi = Vector([max(p[i] for p in pts) for i in range(3)])
+S = max(hi.x - lo.x, hi.y - lo.y, hi.z) * 1.04  # one square frame for every view, base at z = 0
+cx, cy = (lo.x + hi.x) / 2, (lo.y + hi.y) / 2
+ATLAS = os.path.join(os.path.dirname(bpy.data.filepath), 'tex', 'arbusto_atlas.png')
+if not os.path.exists(ATLAS) or '--atlas' in sys.argv:
+    import numpy as np
+    cena = bpy.data.scenes.new('_arbusto_atlas'); cena.collection.objects.link(REF)
+    cena.render.engine = 'CYCLES'; cena.cycles.device = 'GPU'; cena.cycles.samples = 64
+    cp = bpy.context.preferences.addons['cycles'].preferences; cp.compute_device_type = 'HIP'; cp.get_devices()
+    for d in cp.devices: d.use = d.type == 'HIP'
+    assert any(d.use for d in cp.devices), 'no HIP GPU'
+    cena.render.film_transparent = True; cena.render.resolution_x = cena.render.resolution_y = 512
+    cena.view_settings.view_transform = 'Standard'  # a colour texture: no filmic curve baked in
+    w = bpy.data.worlds.new('_arbusto_ceu'); w.use_nodes = True; cena.world = w
+    fundo = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND'); fundo.inputs['Color'].default_value = (1, 1, 1, 1); fundo.inputs['Strength'].default_value = 1.0
+    cam = bpy.data.objects.new('_arbusto_cam', bpy.data.cameras.new('_arbusto_cam')); cena.collection.objects.link(cam); cena.camera = cam
+    cam.data.type = 'ORTHO'; cam.data.ortho_scale = S; cam.data.clip_end = 100
+    tiles = []
+    # (position, rotation): from -y (plane along x), from +x (plane along y), from above (horizontal plane); right = +x, +y, +x
+    for pos, rot in (((cx, cy - 10, S / 2), (math.pi / 2, 0, 0)), ((cx + 10, cy, S / 2), (math.pi / 2, 0, math.pi / 2)), ((cx, cy, 10), (0, 0, 0))):
+        cam.location = pos; cam.rotation_euler = rot
+        cena.render.filepath = ATLAS + '.tile.png'
+        bpy.ops.render.render(write_still=True, scene=cena.name)
+        im = bpy.data.images.load(ATLAS + '.tile.png'); px = np.array(im.pixels[:], np.float32).reshape(512, 512, 4); bpy.data.images.remove(im)
+        tiles.append(px)
+    os.remove(ATLAS + '.tile.png')
+    out = bpy.data.images.new('arbusto_atlas_tmp', 1536, 512, alpha=True)
+    out.pixels.foreach_set(np.concatenate(tiles, axis=1).ravel()); out.filepath_raw = ATLAS; out.file_format = 'PNG'; out.save(); bpy.data.images.remove(out)
+    bpy.data.objects.remove(cam); bpy.data.worlds.remove(w); bpy.data.scenes.remove(cena)
+    log('atlas do arbusto renderizado', ATLAS)
+img = bpy.data.images.get('arbusto_atlas') or bpy.data.images.load(ATLAS); img.name = 'arbusto_atlas'
+img.reload(); img.pack()
+card_m = bpy.data.materials.get('arbusto_card') or bpy.data.materials['arvore_card'].copy()
+card_m.name = 'arbusto_card'
+next(n for n in card_m.node_tree.nodes if n.type == 'TEX_IMAGE').image = img
+zt = 0.72 * (hi.z / S)  # the top card at ~3/4 of the shrub's height
+bm = bmesh.new()
+for k, quad in enumerate((
+        [(-0.5, 0, 0), (0.5, 0, 0), (0.5, 0, 1), (-0.5, 0, 1)],
+        [(0, -0.5, 0), (0, 0.5, 0), (0, 0.5, 1), (0, -0.5, 1)],
+        [(-0.5, -0.5, zt), (0.5, -0.5, zt), (0.5, 0.5, zt), (-0.5, 0.5, zt)])):
+    f = bm.faces.new([bm.verts.new(v) for v in quad])
+uvl = bm.loops.layers.uv.new('UVMap')
+for k, f in enumerate(bm.faces):
+    for l, (u, v) in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))): l[uvl].uv = ((k + u) / 3, v)
+leve = bpy.data.meshes.new('arbusto_card'); bm.to_mesh(leve); bm.free(); leve['t13'] = 1; leve.materials.append(card_m)
+rv = random.Random(7); n_arb = 0
+ref_w = REF.dimensions.x; ref_h = REF.dimensions.z
 for o in [o for o in bpy.data.objects if o.name.startswith('arbusto_') and o.data and o.data.name == 'arbusto_domo']:
+    k = o.dimensions.x / ref_w; kz = o.dimensions.z / ref_h
     a = bpy.data.objects.new('T13_arbusto', leve); a['t13'] = 1; ENT.users_collection[0].objects.link(a)
-    a.parent = ENT; a.matrix_parent_inverse = ENT.matrix_world.inverted(); a.matrix_world = o.matrix_world.copy()
+    a.parent = ENT; a.matrix_parent_inverse = ENT.matrix_world.inverted()
+    base = o.matrix_world.translation
+    a.matrix_world = Matrix.Translation((base.x, base.y, 0)) @ Matrix.Rotation(rv.uniform(0, math.pi), 4, 'Z') @ Matrix.Diagonal((k * S, k * S, kz * S, 1))
     a.hide_render = True  # Cycles (photos, bake) keeps the real shrubs; this copy is only for the site
     n_arb += 1
-log(n_arb, 'arbustos para o site,', len(leve.polygons), 'faces cada (malha compartilhada)')
-
-# --- 4. cars, modelled here (Poly Haven has none; Poly Pizza needs a key): a simple modern hatch/sedan at real scale ---------
-VIDRO = mat('carro_vidro', '#0e1418', 0.0, 0.06); PNEU = mat('carro_pneu', '#141414', 0.0, 0.85)
-ARO = mat('carro_aro', '#b9bdc1', 1.0, 0.3); FAROL = mat('carro_farol', '#f4f3ee', 0.0, 0.2, emis='#fff6e0')
-LANT = mat('carro_lanterna', '#7a0d0d', 0.0, 0.3)
-def carro(nome, cor, pos, rumo, comp=4.45, larg=1.80):
-    pint = mat('carro_pintura_' + nome, cor, 0.55, 0.28)
-    bm = bmesh.new()  # 0 paint, 1 glass, 2 tyre, 3 rim, 4 headlight, 5 tail light
-    corpo = bmesh.ops.create_cube(bm, size=1.0)['verts']
-    bmesh.ops.scale(bm, vec=(comp, larg, 0.62), verts=corpo); bmesh.ops.translate(bm, vec=(0, 0, 0.28 + 0.31), verts=corpo)
-    bmesh.ops.bevel(bm, geom=list({e for v in corpo for e in v.link_edges}), offset=0.14, segments=3, affect='EDGES', profile=0.6)
-    cab = bmesh.ops.create_cube(bm, size=1.0)['verts']
-    for v in cab:  # cabin: tapered towards the top, windshield longer than the rear window
-        v.co.x *= 2.55 if v.co.z < 0 else 1.55; v.co.y *= larg - 0.12 if v.co.z < 0 else larg - 0.36
-        if v.co.z > 0: v.co.x -= 0.18
-        v.co.z = 0.90 if v.co.z < 0 else 1.44
-    bmesh.ops.translate(bm, vec=(-0.2, 0, 0), verts=cab)
-    nc = set(cab)
-    bmesh.ops.bevel(bm, geom=list({e for v in cab for e in v.link_edges}), offset=0.05, segments=2, affect='EDGES', profile=0.6)
-    for f in bm.faces:
-        f.material_index = 0
-    for f in bm.faces:
-        cz = f.calc_center_median().z
-        if cz > 0.95 and f.normal.z < 0.85: f.material_index = 1  # cabin sides: glass; its roof stays paint
-    for sx in (1, -1):
-        for sy in (1, -1):
-            r = bmesh.ops.create_cone(bm, cap_ends=True, segments=18, radius1=0.33, radius2=0.33, depth=0.24)['verts']
-            bmesh.ops.rotate(bm, cent=(0, 0, 0), matrix=Matrix.Rotation(math.pi / 2, 3, 'X'), verts=r)
-            bmesh.ops.translate(bm, vec=(sx * comp * 0.33, sy * (larg / 2 - 0.1), 0.33), verts=r)
-            for f in {f for v in r for f in v.link_faces}: f.material_index = 2
-            a = bmesh.ops.create_cone(bm, cap_ends=True, segments=18, radius1=0.21, radius2=0.21, depth=0.02)['verts']
-            bmesh.ops.rotate(bm, cent=(0, 0, 0), matrix=Matrix.Rotation(math.pi / 2, 3, 'X'), verts=a)
-            bmesh.ops.translate(bm, vec=(sx * comp * 0.33, sy * (larg / 2 + 0.025), 0.33), verts=a)
-            for f in {f for v in a for f in v.link_faces}: f.material_index = 3
-    for sy in (1, -1):
-        caixa(bm, (comp / 2 - 0.06, sy * 0.62 - 0.2, 0.72), (comp / 2 + 0.01, sy * 0.62 + 0.2, 0.82), 4)
-        caixa(bm, (-comp / 2 - 0.01, sy * 0.6 - 0.22, 0.74), (-comp / 2 + 0.06, sy * 0.6 + 0.22, 0.84), 5)
-    o = objeto('T13_carro_' + nome, bm, [pint, VIDRO, PNEU, ARO, FAROL, LANT])
-    o.matrix_world = Matrix.Translation(Vector((*pos, 0))) @ Matrix.Rotation(rumo, 4, 'Z')
-    return o
-# garage (x 19.9-25, y 5.2-12.9): 5.1 m deep, so a car along x would close the walk from the open bay (y 10.8-12.9) to the
-# house door (x 20.6-21.4 on y=5.2); it stands along y by the closed wooden door, leaving a 2.9 m lane (caminhos.py checks it)
-carro('garagem', '#e6e6e3', (23.6, 7.9), math.pi / 2)
-carro('rua1', '#3a3e44', (33.55, -1.0), math.pi / 2)    # our side, by the kerb, at the corner of our lot (clear of the neighbour's car gate)
-carro('rua2', '#a9aeb3', (40.45, 9.0), -math.pi / 2)    # across the street, facing our house
-carro('rua3', '#1e2c45', (33.55, 19.5), math.pi / 2)    # our side, past the other neighbour's gate
-log('4 carros')
+log(n_arb, 'arbustos (cards) para o site, malha compartilhada de 3 faces')
 
 if SALVAR:
     bpy.ops.wm.save_mainfile()

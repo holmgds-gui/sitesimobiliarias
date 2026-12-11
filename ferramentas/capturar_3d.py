@@ -28,7 +28,7 @@ ROTEIRO = r'''(async (i) => {
   await new Promise(r => { requestAnimationFrame(f); setTimeout(r, 4100) });
   return (n / ((performance.now() - t0) / 1000)).toFixed(1);
 })'''
-VISTA = r'''(async (rotulo) => {  // the "Explorar" dock buttons fly to the photo pose of each view
+VISTA = r'''(async (rotulo, hora) => {  // the "Explorar" dock buttons fly to the photo pose of each view; hora: label of a time-of-day button
   const esperar = ms => new Promise(r => setTimeout(r, ms));
   const palco = document.querySelector('.palco');
   if (!document.querySelector('.explorando')) {
@@ -40,6 +40,11 @@ VISTA = r'''(async (rotulo) => {  // the "Explorar" dock buttons fly to the phot
   [...document.querySelectorAll('.dock button')].find(b => b.textContent.trim() === rotulo).click();
   for (let k = 0; k < 400 && palco.dataset.chegada === antes; k++) await esperar(100);
   await esperar(4000);
+  if (hora) {  // the time of day sits in the tour menu
+    const menu = document.querySelector('[aria-controls="menu-tour"]'); menu.click(); await esperar(600);
+    [...document.querySelectorAll('.seg.tempo button')].find(b => b.textContent.trim() === hora).click();
+    await esperar(300); menu.click(); await esperar(8000);
+  }
   let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 3000) requestAnimationFrame(f) };
   await new Promise(r => { requestAnimationFrame(f); setTimeout(r, 3100) });
   return (n / ((performance.now() - t0) / 1000)).toFixed(1);
@@ -81,7 +86,7 @@ async def main():
                 except RuntimeError: await asyncio.sleep(3)
             print('GPU:', await js(GPU))
             for i, nome in (enumerate(VISTAS) if VISTAS else PARADAS.items()):
-                fps = await js(f'{VISTA}({json.dumps(ROTULO[nome])})' if VISTAS else f'{ROTEIRO}({i})')
+                fps = await js(f'{VISTA}({json.dumps(ROTULO[nome.split("@")[0]])}, {json.dumps(nome.split("@")[1] if "@" in nome else "")})' if VISTAS else f'{ROTEIRO}({i})')
                 await js(ESCONDER); await asyncio.sleep(0.6)
                 img = await cdp('Page.captureScreenshot', format='png')
                 caminho = os.path.join(PASTA, f'{PREFIXO}_{nome}.png')

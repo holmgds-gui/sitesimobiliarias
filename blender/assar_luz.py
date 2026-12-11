@@ -72,7 +72,7 @@ salas = [o for o in bpy.data.objects if o.name.startswith('room_')]
 for o in salas: o.hide_render = True  # invisible click targets on the site, never occluders
 
 FORA = {'vidro', 'agua', 'luz', 'arvore_card', 'espelho', 'sala', 'grass_medium_01', 'potted_plant_02_leaves',
-        'pachira_aquatica_01_leaves', 'shrub_02', 'shrub_04', 'arbusto_site', 'hanging_picture_frame_01_glass', 'modern_ceiling_lamp_01_glass'}
+        'pachira_aquatica_01_leaves', 'shrub_02', 'shrub_04', 'arbusto_card', 'hanging_picture_frame_01_glass', 'modern_ceiling_lamp_01_glass'}
 # two atlases: the house, and the neighbourhood (neighbours, street, cars) in its own map so it never takes texels from the house.
 # `longe`: objects seen only from far, at a fraction of the density
 GRUPOS = {'casa': dict(raizes=('Terreo', 'Superior', 'Telhado', 'Terreno'), prefixo='',

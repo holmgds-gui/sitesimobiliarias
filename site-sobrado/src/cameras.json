@@ -392,5 +392,22 @@
   ],
   "fov": 35,
   "modo": "superior"
+ },
+ {
+  "id": "noite",
+  "nome": "À noite",
+  "eye": [
+   46,
+   19,
+   24
+  ],
+  "alvo": [
+   0,
+   2,
+   -1
+  ],
+  "fov": 35,
+  "modo": "casa",
+  "hora": "azul"
  }
 ]

@@ -535,12 +535,12 @@ export default function App() {
             </EffectComposer>
           )}
         </Canvas>
-        <img className={'foto-3d' + (foto && time === 'dia' ? ' on' : '')} src={fotoSrc || undefined} alt="" aria-hidden="true" />
+        <img className={'foto-3d' + (foto && time === (CAMS[foto].hora || 'dia') ? ' on' : '')} src={fotoSrc || undefined} alt="" aria-hidden="true" />
       </div>
 
       {explorar && (
         <div className="exp">
-          {nav === 'livre' && foto && time === 'dia' && <div className="chip-foto" role="status">Imagem realista · arraste para voltar ao 3D</div>}
+          {nav === 'livre' && foto && time === (CAMS[foto].hora || 'dia') && <div className="chip-foto" role="status">Imagem realista · arraste para voltar ao 3D</div>}
           <header className="exp-topo">
             <button className="voltar" onClick={fechar}><span aria-hidden="true">←</span> Voltar ao site</button>
             <div className="exp-acoes">

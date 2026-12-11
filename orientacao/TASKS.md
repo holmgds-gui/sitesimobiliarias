@@ -163,7 +163,7 @@ Solução: para cada câmera, uma foto vertical com o mesmo olho e alvo e um fov
 
 ## T8 — Parada "À noite" com foto realista
 - dono: B (agente Claude via Orca; reatribuída do claude2 em 11/12)
-- status: todo
+- status: review (handoff T8.md)
 - branch: tarefa/T8-noite
 - depende de: T7 (as duas mexem em cameras.json: comece pela branch da T7 depois do merge)
 - pode alterar: `site-sobrado/src/cameras.json` (só acrescentar o item `noite`), `site-sobrado/src/dados.js` (a parada "À noite"), `site-sobrado/src/App.jsx` (só a condição `time === 'dia'` da foto), `blender/render_ambientes.py` (opção de luz noturna), `site-sobrado/public/ambientes/noite.jpg` e `retrato/noite.jpg`, `orientacao/handoff/T8.md`, status de T8

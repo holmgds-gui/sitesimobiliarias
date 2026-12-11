@@ -78,7 +78,7 @@ function styleMaterials(scene, mapas) {
       // The shrub's leaves are sparse: in the far mipmaps their alpha averages below 0.45, so it gets a lower cut.
       // depthWrite: the glTF BLEND mode turns it off, and then the ground drawn later paints over the cards
       Object.assign(o.material, { transparent: false, depthWrite: true, alphaTest: n === 'arbusto_card' ? 0.2 : 0.45, side: THREE.DoubleSide, roughness: 1, metalness: 0 })
-      o.material.color.set(n === 'arbusto_card' ? '#aab494' : '#bcc4ad') // lit as a canopy from above: darker than the render's albedo
+      o.material.color.set(n === 'arbusto_card' ? '#aec68e' : '#b6c79c') // a touch greener than the render's grey olive
       o.receiveShadow = false
       // foliage trick: every card lit as an upward canopy, from both sides (otherwise the horizontal card seen from below,
       // with its flipped normal, is a dark streak)
@@ -86,7 +86,12 @@ function styleMaterials(scene, mapas) {
       for (let i = 0; i < nrm.count; i++) nrm.setXYZ(i, 0, 1, 0)
       nrm.needsUpdate = true
       o.material.onBeforeCompile = (sh) => {
-        sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''))
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''))
+          // a card seen edge-on is a flat streak (the top card of a shrub from the street): drop it, the crossed ones cover
+          .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\nif (abs(dot(normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), normalize(vViewPosition))) < 0.25) discard;')
+          // leaves have no gloss; with the canopy normal up, a level view is grazing and its Fresnel washed every card grey
+          .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular = vec3(0.0); reflectedLight.indirectSpecular = vec3(0.0);')
       }
       o.material.customProgramCacheKey = () => 'folhagem'
     }

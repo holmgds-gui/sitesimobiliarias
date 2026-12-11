@@ -28,12 +28,15 @@ const LUZ_CHUNK = THREE.ShaderChunk.lights_fragment_maps
   .replace('radiance += iblRadiance;', 'radiance += iblRadiance * clamp( dot( lightMapIrradiance, vec3( 0.2126, 0.7152, 0.0722 ) ) * ceuInv, 0.0, 1.0 );')
 // a three.js update that renames these lines would silently undo the patch
 if (import.meta.env.DEV && LUZ_CHUNK.includes('irradiance += lightMapIrradiance') + LUZ_CHUNK.includes('iblIrradiance +=') + !LUZ_CHUNK.includes('ceuInv')) console.error('Cena.jsx: lights_fragment_maps mudou, o patch do lightmap não pegou')
-const ceuInv = { value: 1 }
-function assado(m, mapa) {
+// two atlases: the house, and the neighbourhood (everything under "Entorno": neighbours, street, cars) with its own maps
+const PREFIXO = { casa: '', entorno: 'entorno_' }
+const grupoDe = (o) => { for (; o; o = o.parent) if (o.name === 'Entorno') return 'entorno'; return 'casa' }
+const ceuInv = { casa: { value: 1 }, entorno: { value: 1 } }
+function assado(m, mapa, grupo) {
   m = m.clone()
   m.lightMap = mapa; m.aoMap = null
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.ceuInv = ceuInv
+    sh.uniforms.ceuInv = ceuInv[grupo]
     sh.fragmentShader = 'uniform float ceuInv;\n' + sh.fragmentShader.replace('#include <lights_fragment_maps>', LUZ_CHUNK)
   }
   m.customProgramCacheKey = () => 'luz'
@@ -55,7 +58,7 @@ const PALETTE = {
   copa2: '#97ab7c', tronco: '#6f5d4c', asfalto: '#56585d', calcada: '#ddd8cf', faixa: '#f4f4ee', poste: '#3b3c3f', janela: '#7c8a95', caixilho: '#2b2c2e',
 }
 const TINT = { viz_areia: '#e0d3bf', viz_concreto: '#a9a7a2', viz_grafite: '#4a4a4c' }
-function styleMaterials(scene, mapa) {
+function styleMaterials(scene, mapas) {
   const made = {}, baked = new Map(), lit = []
   const glass = new THREE.MeshPhysicalMaterial({
     color: '#b9cad3', transparent: true, opacity: 0.3, roughness: 0.04, metalness: 0.2, envMapIntensity: 1.8,
@@ -85,12 +88,17 @@ function styleMaterials(scene, mapa) {
     else if (PALETTE[n]) {
       o.material.color.set(PALETTE[n])
       o.material.roughness = n === 'madeira' ? 0.6 : 0.92
-      if (n === 'janela') { o.material.emissive.set('#ffcf96'); made.janela = o.material }
+      // neighbours' windows: dark glass that mirrors the sky, glowing warm at night
+      if (n === 'janela') Object.assign(o.material, { roughness: 0.08, metalness: 0.4 }).color.set('#56636c')
+      if (n === 'janela') o.material.emissive.set('#ffcf96')
     }
+    const grupo = grupoDe(o), mapa = mapas[grupo]
     if (mapa && o.geometry.attributes.uv1 && o.material !== glass && o.material !== water && o.material !== light) {
-      if (!baked.has(o.material)) { const b = assado(o.material, mapa); baked.set(o.material, b); lit.push(b) }
-      o.material = baked.get(o.material)
+      const chave = o.material.uuid + grupo
+      if (!baked.has(chave)) { const b = assado(o.material, mapa, grupo); baked.set(chave, b); lit.push({ m: b, grupo }) }
+      o.material = baked.get(chave)
     }
+    if (o.material.name === 'janela') made.janela = o.material // after the lightmap clone: the clone is what is drawn
   })
   return { glass, light, lit, ...made }
 }
@@ -99,6 +107,7 @@ export function House({ mode, time, selected, hovered, highlight, interactive, i
   const { scene } = useGLTF('/sobrado.glb')
   const luz = use(LUZ_P)
   const dia = luz ? use(mapaP('dia')) : null
+  const diaE = luz?.entorno_dia ? use(mapaP('entorno_dia')) : null
   const { roof, upper, rooms, mats } = useMemo(() => {
     const rooms = []
     scene.traverse((o) => {
@@ -108,7 +117,7 @@ export function House({ mode, time, selected, hovered, highlight, interactive, i
         rooms.push(o)
       }
     })
-    const mats = styleMaterials(scene, dia)
+    const mats = styleMaterials(scene, { casa: dia, entorno: diaE })
     scene.position.set(-15, 0, 7.5) // our lot's centre at the origin
     scene.updateMatrixWorld(true)
     // centres and floor height taken once, while every floor is in place
@@ -139,14 +148,19 @@ export function House({ mode, time, selected, hovered, highlight, interactive, i
     if (mats.janela) mats.janela.emissiveIntensity += (g * 0.7 - mats.janela.emissiveIntensity) * k
     if (!luz) return
     // baked light: the night map once it has loaded (the day map dimmed meanwhile), the day map dimmed at sunset
-    const [nome, forca] = MAPA[time], mapa = MAPAS[nome]?.pronto || dia, f = mapa === dia ? (nome === 'dia' ? forca : 0.15) : forca
-    if (nome === 'noite') mapaP('noite')
-    const info = luz[mapa === dia ? 'dia' : 'noite']
-    for (const m of mats.lit) {
-      m.lightMap = mapa
-      m.lightMapIntensity += (Math.PI * info.escala * EXPO * f - m.lightMapIntensity) * k
+    const [nome, forca] = MAPA[time], quer = {}
+    for (const [grupo, pre] of Object.entries(PREFIXO)) {
+      if (!luz[pre + 'dia']) continue
+      if (nome === 'noite') mapaP(pre + 'noite')
+      const pronto = MAPAS[pre + nome]?.pronto, usa = pronto ? pre + nome : pre + 'dia'
+      const f = pronto ? forca : nome === 'dia' ? forca : 0.15, info = luz[usa]
+      quer[grupo] = { mapa: MAPAS[usa].pronto, alvo: Math.PI * info.escala * EXPO * f }
+      ceuInv[grupo].value = 1 / (Math.PI * info.ceu * EXPO * f + 1e-4)
     }
-    ceuInv.value = 1 / (Math.PI * info.ceu * EXPO * f + 1e-4)
+    for (const { m, grupo } of mats.lit) {
+      m.lightMap = quer[grupo].mapa
+      m.lightMapIntensity += (quer[grupo].alvo - m.lightMapIntensity) * k
+    }
   })
 
   return (

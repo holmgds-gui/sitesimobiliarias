@@ -1,6 +1,7 @@
 # Prints of the live 3D (no photo, no UI) at tour stops, plus the FPS there. Used to compare the 3D with the Cycles photos.
 #   D:\Claude\ComfyUI\venv\Scripts\python ferramentas\capturar_3d.py <url> <pasta> [prefixo]
 #   -> <pasta>/<prefixo>_<parada>.png (1600x900) and the FPS per stop on stdout
+#   ... <url> <pasta> <prefixo> vistas vista-aerea,vista-fachada,vista-rua  -> the "Explorar" views (photo poses), by day
 import asyncio, base64, json, os, shutil, subprocess, sys, tempfile, time, urllib.request
 import aiohttp
 
@@ -8,6 +9,7 @@ URL, PASTA = sys.argv[1], sys.argv[2]
 PREFIXO = sys.argv[3] if len(sys.argv) > 3 else 'cap'
 EDGE = r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
 W, H, PORTA = 1600, 900, 9334
+VISTAS = sys.argv[5].split(',') if len(sys.argv) > 5 and sys.argv[4] == 'vistas' else None
 PARADAS = {1: 'vista-fachada', 2: 'sala-de-estar', 4: 'cozinha', 7: 'suite-master', 10: 'noite'}  # TOUR index -> name
 
 ROTEIRO = r'''(async (i) => {
@@ -26,6 +28,23 @@ ROTEIRO = r'''(async (i) => {
   await new Promise(r => { requestAnimationFrame(f); setTimeout(r, 4100) });
   return (n / ((performance.now() - t0) / 1000)).toFixed(1);
 })'''
+VISTA = r'''(async (rotulo) => {  // the "Explorar" dock buttons fly to the photo pose of each view
+  const esperar = ms => new Promise(r => setTimeout(r, ms));
+  const palco = document.querySelector('.palco');
+  if (!document.querySelector('.explorando')) {
+    [...document.querySelectorAll('button')].find(b => b.textContent.includes('Explorar livremente')).click();
+    for (let i = 0; i < 120 && document.querySelector('.exp-carregando'); i++) await esperar(250);
+    await esperar(3000);
+  }
+  const antes = palco.dataset.chegada;
+  [...document.querySelectorAll('.dock button')].find(b => b.textContent.trim() === rotulo).click();
+  for (let k = 0; k < 400 && palco.dataset.chegada === antes; k++) await esperar(100);
+  await esperar(4000);
+  let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 3000) requestAnimationFrame(f) };
+  await new Promise(r => { requestAnimationFrame(f); setTimeout(r, 3100) });
+  return (n / ((performance.now() - t0) / 1000)).toFixed(1);
+})'''
+ROTULO = {'vista-aerea': 'Aérea', 'vista-fachada': 'Fachada', 'vista-rua': 'Rua', 'vista-piscina': 'Piscina'}
 ESCONDER = "document.head.insertAdjacentHTML('beforeend', '<style>.exp,.foto-3d,.chip-foto,.zap-flutua{display:none!important}</style>')"
 GPU = "(() => { const g = document.createElement('canvas').getContext('webgl2'), e = g.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : '?' })()"
 
@@ -61,8 +80,8 @@ async def main():
                 try: await js("new Promise(async r => { for (let i = 0; i < 480 && !document.querySelector('.palco.pronto'); i++) await new Promise(q => setTimeout(q, 250)); setTimeout(r, 1500) })"); break
                 except RuntimeError: await asyncio.sleep(3)
             print('GPU:', await js(GPU))
-            for i, nome in PARADAS.items():
-                fps = await js(f'{ROTEIRO}({i})')
+            for i, nome in (enumerate(VISTAS) if VISTAS else PARADAS.items()):
+                fps = await js(f'{VISTA}({json.dumps(ROTULO[nome])})' if VISTAS else f'{ROTEIRO}({i})')
                 await js(ESCONDER); await asyncio.sleep(0.6)
                 img = await cdp('Page.captureScreenshot', format='png')
                 caminho = os.path.join(PASTA, f'{PREFIXO}_{nome}.png')

@@ -14,12 +14,12 @@ ROTEIRO = r'''(async (i) => {
   const esperar = ms => new Promise(r => setTimeout(r, ms));
   const palco = document.querySelector('.palco');
   if (!document.querySelector('.explorando')) {
-    [...document.querySelectorAll('button')].find(b => b.textContent.includes('Começar tour guiado')).click();
+    [...document.querySelectorAll('button')].find(b => b.textContent.includes('Fazer o tour 3D guiado')).click();
     for (let k = 0; k < 120 && document.querySelector('.exp-carregando'); k++) await esperar(250);
     await esperar(3000);
   }
   const antes = palco.dataset.chegada;
-  document.querySelectorAll('.dots button')[i].click();
+  document.querySelectorAll('.trilha-prog button')[i].click();
   for (let k = 0; k < 400 && palco.dataset.chegada === antes; k++) await esperar(100);
   await esperar(4000); // sun, sky and lights ease into the stop's time of day
   let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 4000) requestAnimationFrame(f) };

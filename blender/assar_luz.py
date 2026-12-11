@@ -1,5 +1,5 @@
 # Bakes the Cycles lighting of the photos into lightmaps for the site's 3D and exports the GLB. Nothing is saved to the .blend.
-#   F:\Blender\blender.exe -b sobrado.blend -P assar_luz.py -- [--amostras 128] [--tam 2048] [--sem-noite] [--leve] [> log.txt]
+#   F:\Blender\blender.exe -b sobrado.blend -P assar_luz.py -- [--amostras 128] [--passes 4] [--tam 2048] [--sem-noite] [--leve] [> log.txt]
 # GPU (HIP) only, with ComfyUI closed: the CPU overheats on long Cycles jobs. Max 128 samples; 2 min of rest between bakes.
 # Output (site-sobrado/public): sobrado.glb (UV "luz" = TEXCOORD_1), luz/dia.webp, luz/noite.webp (+ *_1k.webp for phones), luz/luz.json
 #   dia   = sky + lamps (direct and bounced) + the sun's bounce. The sun's direct light stays real-time on the site (sharp shadows,
@@ -14,7 +14,7 @@ from mathutils import Matrix, Vector
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 def opt(nome, padrao):
     return int(args[args.index(nome) + 1]) if nome in args else padrao
-AMOSTRAS, TAM = min(128, opt('--amostras', 128)), opt('--tam', 2048)
+AMOSTRAS, TAM, PASSES = min(128, opt('--amostras', 128)), opt('--tam', 2048), opt('--passes', 4)
 NOITE = '--sem-noite' not in args
 MARGEM = max(4, TAM // 256)  # px; still >= 4 px after halving for the phone version
 
@@ -60,7 +60,7 @@ for o in bpy.data.objects:
         if m.type == 'SUBSURF': m.render_levels = 0  # RAM: bake the flat mesh the site shows
     try: o.cycles.use_adaptive_subdivision = False
     except AttributeError: pass
-s.cycles.feature_set = 'SUPPORTED'  # no adaptive subdivision (wood floor displacement) anywhere
+if hasattr(s.cycles, 'feature_set'): s.cycles.feature_set = 'SUPPORTED'  # no adaptive subdivision (gone in Blender 5.x)
 for m in bpy.data.materials: m.displacement_method = 'BUMP'
 for me in bpy.data.meshes:  # old AO UV off every mesh: the site gives a lightmap to whatever has a second UV
     if 'ao' in me.uv_layers: me.uv_layers.remove(me.uv_layers['ao'])
@@ -78,12 +78,17 @@ alvos = [o for o in bpy.data.objects
 log(len(alvos), 'objetos no atlas')
 
 # --- UV "luz": one atlas, same texel density everywhere except the big outdoor surfaces ----------------------------------------
+dg = bpy.context.evaluated_depsgraph_get()
+for o in alvos:  # apply the modifiers (bevels) first: an unwrap of the base mesh leaves bevel strips pointing outside their island
+    if o.modifiers:
+        o.data = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); o.modifiers.clear()
 for o in alvos:
     if o.data.users > 1: o.data = o.data.copy()  # linked duplicates would share one island
     sc = o.scale.copy()
     if any(abs(v - 1) > 1e-6 for v in sc):  # bake the scale into the mesh so island sizes follow real areas
         S = Matrix.Diagonal((*sc, 1))
         o.data.transform(S); o.scale = (1, 1, 1)
+        if S.determinant() < 0: o.data.flip_normals()  # a mirrored object would otherwise turn inside out
         for c in o.children: c.matrix_parent_inverse = S @ c.matrix_parent_inverse
     uv = o.data.uv_layers
     if not len(uv): uv.new(name='UVMap')
@@ -137,23 +142,35 @@ ambiente = next(n for n in s.world.node_tree.nodes if n.type == 'TEX_ENVIRONMENT
 forca_ceu, img_ceu = fundo.inputs['Strength'].default_value, ambiente.image
 
 primeiro = [True]
-LOTE = 80  # objects per bake call (RAM); each lot is baked without margin and merged, the margin is added once at the end
+# Cycles bakes object by object with a fixed cost each (~4 s x 505 objects per pass), so the bake runs on ONE joined copy
+# (modifiers applied, same UVs and materials); the originals are hidden from render meanwhile, so nothing is doubled
+dg = bpy.context.evaluated_depsgraph_get()
+copias = []
+for o in alvos:
+    c = bpy.data.objects.new('_bake_' + o.name, bpy.data.meshes.new_from_object(o.evaluated_get(dg)))
+    c.matrix_world = o.matrix_world.copy()
+    s.collection.objects.link(c); copias.append(c)
+for o in alvos: o.hide_render = True
+bpy.ops.object.select_all(action='DESELECT')
+for c in copias: c.select_set(True)
+bpy.context.view_layer.objects.active = copias[0]
+bpy.ops.object.join()
+junto = copias[0]
+log('copia unida:', len(junto.data.polygons), 'faces')
+
 def assar(filtro, nome):
     if not primeiro[0]: log('pausa de 2 min (calor)'); time.sleep(120)
     primeiro[0] = False
     t = time.time()
-    tot = np.zeros((TAM, TAM, 4), np.float32)
-    for i in range(0, len(alvos), LOTE):
-        bpy.ops.object.select_all(action='DESELECT')
-        for o in alvos[i:i + LOTE]: o.select_set(True)
+    bpy.ops.object.select_all(action='DESELECT'); junto.select_set(True); bpy.context.view_layer.objects.active = junto
+    tot = np.zeros(TAM * TAM * 4, np.float32)
+    for k in range(PASSES):  # bakes don't denoise: average PASSES bakes with different seeds (128 samples each at most)
+        s.cycles.seed = k
         img.pixels.foreach_set(np.zeros(TAM * TAM * 4, np.float32))
         bpy.ops.object.bake(type='DIFFUSE', pass_filter=filtro, uv_layer='luz', margin=0, use_clear=False)
-        px = np.empty(TAM * TAM * 4, np.float32); img.pixels.foreach_get(px); px = px.reshape(TAM, TAM, 4)
-        dentro = px[..., 3] > 0
-        tot[dentro] = px[dentro]
-        log(f'  {nome}: lote {i // LOTE + 1}/{-(-len(alvos) // LOTE)}')
+        px = np.empty(TAM * TAM * 4, np.float32); img.pixels.foreach_get(px); tot += px
     log(f'bake {nome}: {time.time() - t:.0f}s')
-    return tot
+    return (tot / PASSES).reshape(TAM, TAM, 4)
 
 def margem(x, m):  # EXTEND-like margin: grow islands MARGEM px into empty texels
     x, m = x.copy(), m.copy()
@@ -181,6 +198,9 @@ if NOITE:
     mapas['noite'] = assar({'DIRECT', 'INDIRECT'}, 'noite')[..., :3]
     ambiente.image = img_ceu
 luzes(True, True, forca_ceu)
+bpy.data.objects.remove(junto)
+for o in alvos: o.hide_render = False
+log('cobertura do atlas', f'{cobre.mean():.1%}')
 
 # --- denoise lightly inside islands (normalised blur, so empty atlas space never bleeds in), encode, save ---------------------
 def borrar(x, m, r=2):
@@ -205,7 +225,7 @@ def salvar(rgb, caminho):
     im.save(filepath=caminho, quality=90)
     bpy.data.images.remove(im)
 
-info = {'tamanho': TAM, 'amostras': AMOSTRAS}
+info = {'tamanho': TAM, 'amostras': AMOSTRAS * PASSES}
 for nome, lin in mapas.items():
     lin = margem(borrar(np.maximum(lin, 0), cobre), cobre)
     lum = (lin @ np.array([0.2126, 0.7152, 0.0722], np.float32))[cobre]
@@ -229,6 +249,7 @@ for nt, n in nos: nt.nodes.remove(n)
 bpy.data.images.remove(img)
 bpy.ops.object.select_all(action='DESELECT')
 for o in salas: o.hide_render = False
+for o in alvos: o.data.uv_layers.active_index = 0  # textures keep TEXCOORD_0; "luz" goes out as TEXCOORD_1
 bpy.ops.export_scene.gltf(filepath=os.path.join(PUB, 'sobrado.glb'), export_format='GLB', use_visible=True, export_extras=True,
                           export_apply=True, export_cameras=False, export_lights=False, export_image_format='WEBP',
                           export_image_quality=80, export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6,

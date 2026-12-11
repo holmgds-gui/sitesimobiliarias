@@ -408,6 +408,7 @@
   ],
   "fov": 35,
   "modo": "casa",
-  "hora": "azul"
+  "hora": "azul",
+  "exposicao": 1.2
  }
 ]

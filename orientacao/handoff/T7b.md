@@ -44,3 +44,4 @@ Branch: tarefa/T7b-ajustes (sai da main 9a46977)   Commits: o commit deste hando
 - **Mudança global:** a do `olhares` vale para todas as caminhadas. A gravação completa (11 paradas) passou, mas não gravei o tour só pela roda; ele usa a mesma trilha.
 
 ## Revisão (A escreve aqui)
+OK (A). Merge na main. Gravação só pela roda feita pelo A: 0 trechos em 53 s.

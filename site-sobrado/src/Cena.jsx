@@ -26,6 +26,8 @@ const LUZ_CHUNK = THREE.ShaderChunk.lights_fragment_maps
   .replace('irradiance += lightMapIrradiance;', 'irradiance = lightMapIrradiance;')
   .replace('iblIrradiance += getIBLIrradiance( geometryNormal );', '')
   .replace('radiance += iblRadiance;', 'radiance += iblRadiance * clamp( dot( lightMapIrradiance, vec3( 0.2126, 0.7152, 0.0722 ) ) * ceuInv, 0.0, 1.0 );')
+// a three.js update that renames these lines would silently undo the patch
+if (import.meta.env.DEV && LUZ_CHUNK.includes('irradiance += lightMapIrradiance') + LUZ_CHUNK.includes('iblIrradiance +=') + !LUZ_CHUNK.includes('ceuInv')) console.error('Cena.jsx: lights_fragment_maps mudou, o patch do lightmap não pegou')
 const ceuInv = { value: 1 }
 function assado(m, mapa) {
   m = m.clone()

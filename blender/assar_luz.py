@@ -57,6 +57,11 @@ bpy.ops.outliner.orphans_purge(do_recursive=True)
 for o in bpy.data.objects:
     for m in getattr(o, 'modifiers', []):
         if m.name == 'sub' and m.type == 'SUBSURF': m.levels = m.render_levels = 0  # clothes: as light as on the site
+for me in bpy.data.meshes:  # old AO UV off every mesh: the site gives a lightmap to whatever has a second UV
+    if 'ao' in me.uv_layers: me.uv_layers.remove(me.uv_layers['ao'])
+for m in bpy.data.materials:
+    if m.node_tree:
+        for n in [n for n in m.node_tree.nodes if n.name.startswith('AO_')]: m.node_tree.nodes.remove(n)
 salas = [o for o in bpy.data.objects if o.name.startswith('room_')]
 for o in salas: o.hide_render = True  # invisible click targets on the site, never occluders
 
@@ -76,7 +81,6 @@ for o in alvos:
         o.data.transform(S); o.scale = (1, 1, 1)
         for c in o.children: c.matrix_parent_inverse = S @ c.matrix_parent_inverse
     uv = o.data.uv_layers
-    if 'ao' in uv: uv.remove(uv['ao'])
     if not len(uv): uv.new(name='UVMap')
     uv.active = uv.new(name='luz')
     uv.active_index = len(uv) - 1
@@ -96,7 +100,18 @@ bpy.ops.mesh.select_all(action='SELECT')
 bpy.ops.uv.select_all(action='SELECT')
 bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=MARGEM / TAM, shape_method='AABB')
 bpy.ops.object.mode_set(mode='OBJECT')
-log('atlas pronto')
+def densidade():  # cm per texel, real area / atlas area over all islands
+    import bmesh
+    area3, area2 = 0.0, 0.0
+    for o in alvos:
+        bm = bmesh.new(); bm.from_mesh(o.data); lay = bm.loops.layers.uv['luz']
+        for f in bm.faces:
+            area3 += f.calc_area()
+            p = [l[lay].uv for l in f.loops]
+            area2 += abs(sum(p[i].x * p[i - 1].y - p[i - 1].x * p[i].y for i in range(len(p)))) / 2
+        bm.free()
+    return 100 * math.sqrt(area3 / max(area2, 1e-9)) / TAM
+log('atlas pronto', f'{densidade():.1f} cm/texel (media, terreno e telhado 4x maiores)')
 
 # --- bake setup: a float image node, active in every material of the atlas objects ---------------------------------------------
 img = bpy.data.images.new('luz_bake', TAM, TAM, float_buffer=True, alpha=True)
@@ -106,7 +121,7 @@ nos = []
 for m in mats:
     m.displacement_method = 'BUMP'  # bake on the same flat surface the site shows
     nt = m.node_tree
-    for n in [n for n in nt.nodes if n.name.startswith('AO_')]: nt.nodes.remove(n)  # old AO: replaced by the lightmap
+
     n = nt.nodes.new('ShaderNodeTexImage'); n.image = img; nt.nodes.active = n; nos.append((nt, n))
 if 'ao_casa' in bpy.data.images: bpy.data.images.remove(bpy.data.images['ao_casa'])
 

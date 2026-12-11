@@ -45,6 +45,15 @@ cd "D:\Claude\Site para imobiliarias\site-sobrado"; npm run deploy
 - **Ideia guardada:** o usuário tem 4,5 créditos no Higgsfield (vídeo = 35, imagem = 0,75). Não gastar sem os vídeos de referência que ele mencionou.
 - **No ar:** versão 58e5c57b.
 
+## v8 (11/12/2026): 3D realista, site leve
+- **Lightmaps do Cycles (T9/T9b):** `blender/assar_luz.py` assa a luz de dia e de noite (2048 px) em `public/luz/*.webp`; `Cena.jsx` aplica como lightMap. As cadeiras de jantar do Poly Haven ficam fora do atlas: o unwrap delas sujava as outras ilhas (como detectar está no handoff T9b). N8AO 1.2.
+- **3D sob demanda (T12):** a parte 3D (Canvas, tour por scroll e interface do tour) fica em `src/Palco.jsx`, carregado com React.lazy quando o navegador fica ocioso, perto do #tour ou no clique. O JS inicial tem 79 KB gzip.
+- **Sala nova (T7) e foto à noite (T8/T7b):** `noite.jpg`, que só aparece no horário Noite.
+- **Infra do PC:**
+  - vigia de temperatura em `D:\Claude\pc-temp\vigia.ps1`: roda desacoplado com Start-Process; a partir de 86 °C, ciclos de 5 min de pausa e 10 min rodando; a 92 °C, pausa imediata;
+  - RAM curta (16 GB): rode o Blender e o ComfyUI desacoplados, um job pesado por vez, só na GPU (nunca `--cpu`).
+- **Agentes:** o A coordena pelo Orca (repo `b389f93f…`). O Antigravity está pausado (sem cota).
+
 ## Estado anterior (v5, 09/12/2026): tour híbrido 3D + fotos
 - **Tour híbrido (aprovado pelo usuário):** 13 paradas. Em cada parada a câmera 3D voa até o ponto exato de uma foto do Blender (mesmo olho, alvo e fov vertical) e a foto aparece por cima, com "Imagem realista". Quando a pessoa arrasta a tela, volta ao 3D (evento `controlstart`).
 - **Câmeras das fotos:** `site-sobrado/src/cameras.json` é usado pelo site e pelo `blender/render_ambientes.py`. 24 fotos: 17 cômodos (fov 60–72) e 7 vistas (fov 35, modo casa/terreo/superior).

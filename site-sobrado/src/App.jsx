@@ -1,5 +1,5 @@
 import { Canvas } from '@react-three/fiber'
-import { CameraControls, CameraControlsImpl, useProgress } from '@react-three/drei'
+import { CameraControls, CameraControlsImpl, useEnvironment, useProgress } from '@react-three/drei'
 import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
 import { Suspense, useEffect, useRef, useState } from 'react'
@@ -31,6 +31,12 @@ const PARADAS = TOUR.map((p) => {
   return k ? { eye: V(k.eye), alvo: V(k.alvo), fov: k.fov, dentro: !p.foto, foto: k.id }
     : { eye: V(p.cam.slice(0, 3)), alvo: V(p.cam.slice(3)), fov: 35, dentro: false, foto: null }
 })
+// loads every time of day's sky (light + backdrop) into the loader cache, so switching to "Noite" does not suspend
+// <Ceu> and blank the whole scene for a frame; in its own Suspense, so it never holds up the first view
+function PreCeu() {
+  for (const t of Object.values(TIMES)) { useEnvironment({ files: t.luz }); useEnvironment({ files: t.fundo }) }
+  return null
+}
 const LINKS = [['#imovel', 'O imóvel'], ['#plantas', 'Plantas'], ['#galeria', 'Galeria'], ['#ficha', 'Ficha técnica'], ['#financiamento', 'Financiamento'], ['#contato', 'Contato']]
 
 function Carregando({ pronto }) {
@@ -95,6 +101,10 @@ export default function App() {
   const fovDe = (id, fov) => ret.current.has(id) ? fovRetrato(fov) : fov
   const trRef = useRef(null), rolo = useRef({ cur: 0, alvo: 0, vel: 0, max: 1, toque: 0, parado: -1 })
   const [lista, setLista] = useState(false)
+  const [mais, setMais] = useState(false)
+  const [cardAberto, setCardAberto] = useState(false)
+  const [dicaTour, setDicaTour] = useState(false)
+  const viuDicaTour = useRef(false)
   const [lightbox, setLightbox] = useState(null)
   const [menu, setMenu] = useState(false)
   const [rolou, setRolou] = useState(false)
@@ -270,10 +280,10 @@ export default function App() {
     setMode(m); voar(camQuarto(r), false, null, 35, m)
   }
   const livre = () => {
-    setNav('livre'); setAuto(false); setInterior(null); setSelected(null); setMode('casa'); go('aerea')
+    setNav('livre'); setAuto(false); setInterior(null); setSelected(null); setMode('casa'); setMais(false); setDicaTour(false); go('aerea')
     setDica(true); setTimeout(() => setDica(false), 5000)
   }
-  const tour = () => { setNav('tour'); irPasso(0); const tr = trRef.current; if (tr) Object.assign(rolo.current, { cur: tr.tempos[0], alvo: tr.tempos[0], vel: 0, parado: 0 }) }
+  const tour = () => { setNav('tour'); setMais(false); irPasso(0); const tr = trRef.current; if (tr) Object.assign(rolo.current, { cur: tr.tempos[0], alvo: tr.tempos[0], vel: 0, parado: 0 }) }
   // scroll tour: glide to stop i (buttons, dots, keys, autoplay); before the path is planned, the old flight
   const ir = (i, max = 1.2) => {
     const tr = trRef.current
@@ -282,14 +292,16 @@ export default function App() {
     if (CALMO) rolo.current.cur = tr.tempos[i] - 1e-3 // reduced motion: jump
   }
   const abrir = (como = 'tour', r = null) => {
-    setExplorar(true); setMenu(false); setLightbox(null); aberto.current = true
+    setExplorar(true); setMenu(false); setMais(false); setCardAberto(false); setLightbox(null); aberto.current = true
     retP.current = innerHeight > innerWidth ? checarRetratos().then((s) => (ret.current = s)) : Promise.resolve(ret.current = new Set())
     if (r) select(r)
-    else if (como === 'tour') tour()
-    else livre()
+    else if (como === 'tour') {
+      if (!viuDicaTour.current) { viuDicaTour.current = true; setDicaTour(true) }
+      tour()
+    } else livre()
   }
   const fechar = () => {
-    setExplorar(false); setAuto(false); setSelected(null); setInterior(null); setMode('casa'); setLista(false)
+    setExplorar(false); setAuto(false); setSelected(null); setInterior(null); setMode('casa'); setLista(false); setMais(false); setCardAberto(false); setDicaTour(false)
     aberto.current = false
     cam.current?.setLookAt(...VIEWS.intro, false) // next visit starts with the same glide in
     setFoto(null); voo.current++; fovPara(35); dentroRef.current = false
@@ -325,11 +337,18 @@ export default function App() {
     return () => removeEventListener('scroll', onScroll)
   }, [])
   useEffect(() => {
+    if (!dicaTour) return
+    const sumir = () => setDicaTour(false)
+    addEventListener('wheel', sumir, { passive: true, once: true })
+    addEventListener('touchmove', sumir, { passive: true, once: true })
+    return () => { removeEventListener('wheel', sumir); removeEventListener('touchmove', sumir) }
+  }, [dicaTour])
+  useEffect(() => {
     if (!explorar) return
     const k = (e) => {
-      if (e.key === 'Escape') { if (interior && nav === 'livre') sairInterior(); else if (selected) setSelected(null); else fechar() }
-      if (nav === 'tour' && e.key === 'ArrowRight' && passo < TOUR.length - 1) ir(passo + 1)
-      if (nav === 'tour' && e.key === 'ArrowLeft' && passo > 0) ir(passo - 1)
+      if (e.key === 'Escape') { if (mais) setMais(false); else if (interior && nav === 'livre') sairInterior(); else if (selected) setSelected(null); else fechar() }
+      if (nav === 'tour' && e.key === 'ArrowRight' && passo < TOUR.length - 1) { setDicaTour(false); ir(passo + 1) }
+      if (nav === 'tour' && e.key === 'ArrowLeft' && passo > 0) { setDicaTour(false); ir(passo - 1) }
     }
     addEventListener('keydown', k)
     return () => removeEventListener('keydown', k)
@@ -462,9 +481,6 @@ export default function App() {
           </div>
           <Carregando pronto={pronto} />
         </div>
-        <button className="selo" onClick={() => abrir('tour')}>
-          <Icon n="cubo" size={24} /><span><b>Tour 3D interativo</b><small>Visite a casa por dentro</small></span>
-        </button>
         <a className="rolar" href="#imovel">Role para conhecer<i /></a>
        </div>
       </section>
@@ -493,6 +509,7 @@ export default function App() {
           onPointerMissed={() => nav === 'livre' && setSelected(null)}
         >
           <fog attach="fog" args={[t.fog, 140, 420]} />
+          <Suspense fallback={null}><PreCeu /></Suspense>
           <Suspense fallback={null}>
             <Ceu time={time} />
             <House mode={mode} time={time} selected={selected} hovered={hovered} highlight={highlight} interior={!!interior}
@@ -523,57 +540,106 @@ export default function App() {
 
       {explorar && (
         <div className="exp">
-          {foto && time === 'dia' && <div className="chip-foto" role="status">Imagem realista{nav === 'tour' ? ' · role para seguir' : ' · arraste para voltar ao 3D'}</div>}
+          {nav === 'livre' && foto && time === 'dia' && <div className="chip-foto" role="status">Imagem realista · arraste para voltar ao 3D</div>}
           <header className="exp-topo">
             <button className="voltar" onClick={fechar}><span aria-hidden="true">←</span> Voltar ao site</button>
-            <div className="seg tempo" aria-label="Iluminação">
-              {Object.entries(TIMES).map(([k, v]) => (
-                <button key={k} className={time === k ? 'on' : ''} onClick={() => setTime(k)}>{v.label}</button>
-              ))}
-            </div>
             <div className="exp-acoes">
-              <button className={'link' + (lista ? ' on' : '')} onClick={() => setLista(!lista)}>Ambientes</button>
-              <a className="cta pequeno" href={zap('uma visita')} target="_blank" rel="noreferrer">Agendar visita</a>
+              <a className="exp-zap" href={zap('uma visita')} target="_blank" rel="noreferrer" aria-label="Falar no WhatsApp">
+                <Icon n="zap" size={18} /><span>WhatsApp</span>
+              </a>
+              <button className={'exp-mais' + (mais ? ' on' : '')} onClick={() => setMais(!mais)} aria-label="Mais opções do tour" aria-expanded={mais} aria-controls="menu-tour">
+                <Icon n="mais" size={20} />
+              </button>
             </div>
           </header>
 
-          <div className="dock">
-            <div className="seg modo">
-              <button className={nav === 'tour' ? 'on' : ''} onClick={tour}>Tour guiado</button>
-              <button className={nav === 'livre' ? 'on' : ''} onClick={livre}>Explorar</button>
+          {mais && (
+            <div id="menu-tour" className="painel exp-menu" role="dialog" aria-label="Opções do tour">
+              <div className="menu-grupo">
+                <span className="eyebrow">Modo</span>
+                <div className="seg modo">
+                  <button className={nav === 'tour' ? 'on' : ''} onClick={tour}>Tour guiado</button>
+                  <button className={nav === 'livre' ? 'on' : ''} onClick={livre}>Explorar</button>
+                </div>
+              </div>
+              <div className="menu-grupo">
+                <span className="eyebrow">Horário</span>
+                <div className="seg tempo" aria-label="Iluminação">
+                  {Object.entries(TIMES).map(([k, v]) => (
+                    <button key={k} className={time === k ? 'on' : ''} onClick={() => setTime(k)}>{v.label}</button>
+                  ))}
+                </div>
+              </div>
+              <button className={'menu-btn' + (lista ? ' on' : '')} onClick={() => { setLista(!lista); setMais(false) }}>
+                <span>Ambientes da casa</span>
+                <span>{rooms.length || ''}</span>
+              </button>
             </div>
-            {nav === 'livre' && (
-              <>
-                <div className="seg">
-                  {VIEW_LABELS.map(([v, label]) => (
-                    <button key={v} className={mode === 'casa' && !interior && view === v ? 'on' : ''} onClick={() => pickView(v)}>{label}</button>
-                  ))}
-                </div>
-                <div className="seg">
-                  {MODES.map(([m, label]) => (
-                    <button key={m} className={!interior && mode === m ? 'on' : ''} onClick={() => pickMode(m)}>{label}</button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
+          )}
+
+          {nav === 'livre' && (
+            <div className="dock">
+              <div className="seg">
+                {VIEW_LABELS.map(([v, label]) => (
+                  <button key={v} className={mode === 'casa' && !interior && view === v ? 'on' : ''} onClick={() => pickView(v)}>{label}</button>
+                ))}
+              </div>
+              <div className="seg">
+                {MODES.map(([m, label]) => (
+                  <button key={m} className={!interior && mode === m ? 'on' : ''} onClick={() => pickMode(m)}>{label}</button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {nav === 'tour' && dicaTour && (
+            <div className="dica-tour" role="status" aria-live="polite">
+              <span className={MOBILE ? 'gesto-toque' : 'gesto-mouse'} aria-hidden="true" />
+              <span>{MOBILE ? 'Arraste para cima' : 'Role para caminhar pela casa'}</span>
+            </div>
+          )}
 
           {nav === 'tour' && (
-            <aside className="painel tour-card" aria-live="polite">
-              <div className="prog"><i style={{ width: `${((passo + 1) / TOUR.length) * 100}%` }} /></div>
-              <span className="eyebrow">Parada {passo + 1} de {TOUR.length}</span>
-              <h2>{p.titulo}</h2>
-              <p>{p.texto}</p>
+            <aside className={'painel tour-card' + (cardAberto ? ' aberto' : '')} aria-live="polite">
+              <div className="trilha-prog" role="navigation" aria-label="Etapas do tour">
+                {TOUR.map((x, i) => (
+                  <button
+                    key={x.titulo}
+                    type="button"
+                    className={'trilha-item' + (i < passo ? ' feito' : '') + (i === passo ? ' on' : '')}
+                    onClick={() => { setAuto(false); setDicaTour(false); ir(i, 2.5) }}
+                    aria-label={`Parada ${i + 1}: ${x.titulo}`}
+                    aria-current={i === passo ? 'step' : undefined}
+                  >
+                    <i />
+                    <span className="trilha-tip">{i + 1}. {x.titulo}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="tour-meta">
+                <span className="eyebrow">Parada {passo + 1} de {TOUR.length}</span>
+                <span className="tour-prox">{passo < TOUR.length - 1 ? `Próximo: ${TOUR[passo + 1].titulo}` : 'Fim do tour'}</span>
+              </div>
+              <button
+                type="button"
+                className="tour-resumo"
+                onClick={() => setCardAberto(!cardAberto)}
+                aria-expanded={cardAberto}
+                aria-label={cardAberto ? 'Recolher descrição do ambiente' : 'Expandir descrição do ambiente'}
+              >
+                <span className="tour-titulo-linha">
+                  <span className="tour-titulo" role="heading" aria-level="2">{p.titulo}</span>
+                  <span className="tour-chev" aria-hidden="true"><Icon n="baixo" size={18} /></span>
+                </span>
+                <span className="tour-desc">{p.texto}</span>
+              </button>
               {p.fim && <a className="cta" href={zap('uma visita')} target="_blank" rel="noreferrer">Agendar uma visita</a>}
               <div className="tour-nav">
-                <button className="ghost" disabled={passo === 0} onClick={() => { setAuto(false); ir(passo - 1) }}>Anterior</button>
-                <button className="auto" onClick={() => setAuto(!auto)} aria-label={auto ? 'Pausar' : 'Reproduzir automaticamente'}>{auto ? '❚❚' : '▶'}</button>
+                <button className="ghost" disabled={passo === 0} onClick={() => { setAuto(false); setDicaTour(false); ir(passo - 1) }}>Anterior</button>
+                <button className="auto" onClick={() => { setDicaTour(false); setAuto(!auto) }} aria-label={auto ? 'Pausar reprodução automática' : 'Reproduzir automaticamente'}>{auto ? '❚❚' : '▶'}</button>
                 {passo < TOUR.length - 1
-                  ? <button className="cta" onClick={() => { setAuto(false); ir(passo + 1) }}>Próximo</button>
+                  ? <button className="cta" onClick={() => { setAuto(false); setDicaTour(false); ir(passo + 1) }}>Próximo</button>
                   : <button className="cta" onClick={livre}>Explorar livre</button>}
-              </div>
-              <div className="dots">
-                {TOUR.map((x, i) => <button key={i} className={i === passo ? 'on' : ''} onClick={() => { setAuto(false); ir(i, 2.5) }} aria-label={`Parada ${i + 1}: ${x.titulo}`} />)}
               </div>
             </aside>
           )}

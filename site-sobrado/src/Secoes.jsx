@@ -19,6 +19,8 @@ const PATHS = {
   seta: 'M5 12h14m-6-6 6 6-6 6',
   share: 'M16 6l-4-4-4 4m4-4v13M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7',
   check: 'M5 12l5 5 9-10',
+  mais: 'M5.5 12a.75.75 0 1 0 1.5 0 .75.75 0 1 0-1.5 0m5.75 0a.75.75 0 1 0 1.5 0 .75.75 0 1 0-1.5 0m5.75 0a.75.75 0 1 0 1.5 0 .75.75 0 1 0-1.5 0',
+  baixo: 'M6 9l6 6 6-6',
 }
 export const Icon = ({ n, size = 22 }) => (
   <svg className="ico" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -36,21 +38,11 @@ const Titulo = ({ n, eyebrow, children }) => (
 export function OImovel({ rooms }) {
   const internos = rooms.filter((r) => !AREA_EXTERNA.includes(r.userData.nome))
   const area = internos.reduce((s, r) => s + r.userData.area, 0)
-  const numeros = [
-    ['area', area ? `${m2(Math.round(area))} m²` : '—', 'soma dos ambientes'],
-    ['lote', `${IMOVEL.terreno} m²`, 'de terreno'],
-    ['cama', IMOVEL.suites, 'suítes'],
-    ['carro', IMOVEL.vagas, 'vagas cobertas'],
-  ]
   return (
     <section id="imovel" className="sec">
       <div className="wrap">
-        <Titulo n="01" eyebrow="O imóvel">Luz natural, espaços integrados e lazer completo, em dois pavimentos.</Titulo>
-        <div className="numeros">
-          {numeros.map(([i, v, l]) => (
-            <div key={l}><Icon n={i} size={26} /><b>{v}</b><span>{l}</span></div>
-          ))}
-        </div>
+        <Titulo n="01" eyebrow="O imóvel">Espaços integrados e lazer completo, em dois pavimentos.</Titulo>
+        <p className="lead">{area ? `${m2(Math.round(area))} m² de área interna somada · ` : ''}{IMOVEL.terreno} m² de terreno · {IMOVEL.suites} suítes · {IMOVEL.vagas} vagas.</p>
         <div className="dif">
           {DIFERENCIAIS.map(([i, t, d]) => (
             <article key={t}><Icon n={i} /><h3>{t}</h3><p>{d}</p></article>
@@ -69,15 +61,11 @@ export function ChamadaTour({ onTour, onLivre }) {
           <button className="play" onClick={onTour} aria-label="Começar o tour 3D"><Icon n="cubo" size={30} /></button>
         </div>
         <div>
-          <Titulo n="02" eyebrow="Tour 3D">Visite a casa antes de ela existir.</Titulo>
-          <ol className="passos">
-            <li><b>Tour guiado</b> em 13 paradas: fachada, lazer, térreo, suítes e cada ambiente por dentro, em fotos realistas.</li>
-            <li><b>Por dentro</b>, na altura dos olhos: arraste para olhar em volta.</li>
-            <li><b>Andar por andar</b>: toque num cômodo para ver a área e a descrição.</li>
-          </ol>
+          <Titulo n="02" eyebrow="Tour 3D">Visite a casa por dentro.</Titulo>
+          <p className="lead">Caminhe por 11 paradas com fotos realistas ou navegue cômodo a cômodo na planta em 3D.</p>
           <div className="acoes">
             <button className="cta" onClick={onTour}>Começar tour guiado</button>
-            <button className="ghost-escuro" onClick={onLivre}>Explorar por conta própria</button>
+            <button className="ghost-escuro" onClick={onLivre}>Explorar livremente</button>
           </div>
         </div>
       </div>
@@ -131,7 +119,7 @@ export function Galeria({ onOpen }) {
   return (
     <section id="galeria" className="sec">
       <div className="wrap">
-        <Titulo n="04" eyebrow="Galeria">Imagens renderizadas do projeto.</Titulo>
+        <Titulo n="04" eyebrow="Galeria">Imagens do projeto.</Titulo>
         <div className="grade">
           {GALERIA.map(([src, legenda], i) => (
             <button key={src} className={'foto f' + i} onClick={() => onOpen(i)}>
@@ -173,7 +161,7 @@ export function Ficha() {
     <section id="ficha" className="sec">
       <div className="wrap ficha-grid">
         <div>
-          <Titulo n="05" eyebrow="Ficha técnica">Tudo o que você precisa saber, num só lugar.</Titulo>
+          <Titulo n="05" eyebrow="Ficha técnica">Especificações e acabamentos.</Titulo>
           <h3 className="sub">Acabamentos</h3>
           <ul className="lista-check">
             {ACABAMENTOS.map((a) => <li key={a}><Icon n="check" size={18} />{a}</li>)}
@@ -207,7 +195,7 @@ export function Simulador() {
       <div className="wrap sim-grid">
         <div>
           <Titulo n="06" eyebrow="Financiamento">Simule as parcelas.</Titulo>
-          <p className="claro">Ajuste a entrada, o prazo e os juros. O cálculo usa as duas tabelas mais comuns dos bancos: SAC (parcelas que caem com o tempo) e Price (parcelas fixas).</p>
+          <p className="claro">Ajuste entrada, prazo e juros nas duas tabelas mais usadas: SAC (parcelas decrescentes) e Price (parcelas fixas).</p>
           <div className="campos">
             <label><span>Valor do imóvel</span>
               <div className="moeda"><span>R$</span><input inputMode="numeric" value={brlInput(valor)}
@@ -244,11 +232,11 @@ export function Simulador() {
 
 export function Localizacao() {
   return (
-    <section id="localizacao" className="sec">
+    <section id="localizacao" className="sec sec-compacta">
       <div className="wrap loc-grid">
         <div>
           <Titulo n="07" eyebrow="Localização">{IMOVEL.bairro}, {IMOVEL.cidade}.</Titulo>
-          <p>Bairro residencial, com ruas arborizadas e comércio por perto. O endereço completo é informado no agendamento da visita.</p>
+          <p>Bairro residencial arborizado com serviços por perto. Endereço completo enviado no agendamento.</p>
           <a className="link-seta" href={zap('a localização')} target="_blank" rel="noreferrer">Perguntar sobre o endereço <Icon n="seta" size={18} /></a>
         </div>
         <ul className="prox">
@@ -280,7 +268,7 @@ export function Contato() {
       <div className="wrap contato-grid">
         <div>
           <Titulo n="08" eyebrow="Contato">Agende sua visita.</Titulo>
-          <p>Preencha e a mensagem abre pronta no WhatsApp do corretor. Nada fica salvo neste site.</p>
+          <p>Preencha para abrir a mensagem pronta no WhatsApp do corretor.</p>
           <div className="corretor">
             <div className="avatar" aria-hidden="true">{CONTATO.corretor[0]}</div>
             <div><b>{CONTATO.corretor}</b><span>{CONTATO.creci}</span></div>

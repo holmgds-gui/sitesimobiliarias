@@ -128,7 +128,7 @@ Solução: para cada câmera, uma foto vertical com o mesmo olho e alvo e um fov
 
 ## T6 — IA de realismo nas fotos verticais
 - dono: AG
-- status: todo (desbloqueada pelo A: pode alterar realismo.py, ver abaixo)
+- status: done parcial (13/21; Antigravity pausado). Ver T6b
 - branch: tarefa/T6-retrato-ia
 - depende de: T4
 - pode alterar: `site-sobrado/public/ambientes/retrato/*.jpg`, `D:\Claude\ComfyUI\rodar_retrato.sh` (novo, fora do git), `D:\Claude\ComfyUI\realismo.py` (só a altura, ver desbloqueio; fora do git), `orientacao/handoff/T6.md`, status de T6
@@ -144,7 +144,7 @@ Solução: para cada câmera, uma foto vertical com o mesmo olho e alvo e um fov
 # Próxima rodada (10/12/2026)
 
 ## T7 — Sala de estar: novo enquadramento
-- dono: B
+- dono: B (agente Claude via Orca; reatribuída do claude2 em 11/12)
 - status: todo
 - branch: tarefa/T7-sala-estar
 - depende de: — (T6 roda em paralelo; ela só mexe em `public/ambientes/retrato/`. Se a T6 já tiver trocado a `retrato/sala-de-estar.jpg`, a sua versão nova vence: avise no handoff para a T6 refazer só ela com a IA)
@@ -162,7 +162,7 @@ Solução: para cada câmera, uma foto vertical com o mesmo olho e alvo e um fov
   3. Uma imagem lado a lado (antes | depois, horizontal e vertical) em `gravacoes/T7.png`.
 
 ## T8 — Parada "À noite" com foto realista
-- dono: B
+- dono: B (agente Claude via Orca; reatribuída do claude2 em 11/12)
 - status: todo
 - branch: tarefa/T8-noite
 - depende de: T7 (as duas mexem em cameras.json: comece pela branch da T7 depois do merge)
@@ -189,8 +189,21 @@ Tarefas enviadas pelo A direto aos agentes, pelo Orca. Cada agente roda na próp
 
 ## T10 — Interface limpa e didática (pesquisa de sites + implementação)
 - dono: AG (Antigravity via Orca)
-- status: doing
+- status: done (merge na main, 10/12/2026)
 - branch: tarefa/T10-interface
 - pode alterar: `App.jsx` (só a interface, não o tour por scroll), `Secoes.jsx`, `styles.css`, textos de `dados.js`, `orientacao/pesquisa-interface.md`, `orientacao/handoff/T10.md`
 - NÃO tocar: `Cena.jsx`, `tour.js`, `caminho.js`, `cameras.json`, `public/`, `blender/`
 - validação: build; prints antes/depois do celular (390×844) e do desktop (1440×900); contagem de elementos na tela do tour
+
+## T11 — Entrada da casa sem corredor de parede lisa
+- dono: B (agente Claude via Orca)
+- status: done (merge na main); continuação T11b em review (branch tarefa/T11b-noite, handoff T11b.md)
+- branch: tarefa/T11-entrada
+- pode alterar: `src/tour.js`, `src/caminho.js`, `ENTRADAS` em `src/dados.js`, `orientacao/handoff/T11.md`
+- NÃO tocar: `App.jsx`, `Cena.jsx` (T9), `Secoes.jsx`, `styles.css`, `cameras.json`, `public/`, `blender/`
+- validação: build; gravação só pela roda e `gravar_apresentacao.py` + `paredes.py` → 0 trechos dentro do tour (exceção: rua à noite)
+
+## Fila (A inicia depois que a T9 entrar na main, porque mexem no 3D ou no App.jsx)
+- T12 — Site mais leve: carregar o 3D sob demanda (import dinâmico de Canvas/Cena), meta < 600 KB de JS inicial.
+- T13 — Vizinhança: casas vizinhas com mais detalhe e carros CC0 (Poly Pizza/Poly Haven, sem chave paga).
+- T6b — feita pelo A (11/12): as 13 fotos verticais com IA (`blender/ia/retrato`, 720×1280) não foram trocadas. O ganho de realismo é sutil (comparação em `gravacoes/T6b_comparacao.png`, sem deformações), mas elas têm 1/3 a menos de resolução que os renders de 1080×1920, e isso pesa mais num celular de tela densa. Refazer com `--largura 1080`, se a IA voltar a ser usada.

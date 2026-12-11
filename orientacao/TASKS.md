@@ -181,7 +181,7 @@ Tarefas enviadas pelo A direto aos agentes, pelo Orca. Cada agente roda na próp
 
 ## T9 — 3D realista (iluminação do Cycles assada em lightmaps)
 - dono: B (agente Claude via Orca)
-- status: done (merge na main 11/12); T9b em andamento
+- status: done (merge na main 11/12); T9b em review (branch tarefa/T9b-cama)
 - branch: tarefa/T9-realismo-3d
 - pode alterar: `blender/assar_luz.py` (novo), `src/Cena.jsx`, `public/sobrado.glb`, `public/luz/*`, `orientacao/handoff/T9.md`
 - NÃO tocar: `App.jsx`, `tour.js`, `caminho.js`, `Secoes.jsx`, `styles.css`, `dados.js`, `cameras.json`, `public/ambientes/`

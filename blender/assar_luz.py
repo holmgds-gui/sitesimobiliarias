@@ -54,6 +54,19 @@ for o in set(esconder): bpy.data.objects.remove(o)  # not on the site; removing 
 if '--leve' in args:  # test bake when RAM is short: only the house lights the house (neighbours, shrubs, books neither cast nor bounce)
     for o in [o for o in bpy.data.objects if o.type not in ('LIGHT', 'EMPTY') and raiz(o).name not in ('Terreo', 'Superior', 'Telhado', 'Terreno')]:
         o.hide_render = True  # still exported, only left out of the bake
+def tirar_render(nt):  # T19: nodes named "T19r_..." are render-only (tile variation): drop them, reconnecting what they wrapped
+    sock = lambda n: next(s for s in n.inputs if s.identifier == 'A_Color') if n.bl_idname == 'ShaderNodeMix' else n.inputs[0]
+    for l in [l for l in nt.links if l.from_node.name.startswith('T19r_') and not l.to_node.name.startswith('T19r_')]:
+        n, src, to = l.from_node, None, l.to_socket
+        while n.name.startswith('T19r_'):
+            p = sock(n)
+            if not p.is_linked: src = None; break
+            src = p.links[0].from_socket; n = src.node
+        nt.links.remove(l)
+        if src: nt.links.new(src, to)
+    for n in [n for n in nt.nodes if n.name.startswith('T19r_')]: nt.nodes.remove(n)
+for m in bpy.data.materials:
+    if m.node_tree: tirar_render(m.node_tree)
 bpy.ops.outliner.orphans_purge(do_recursive=True)
 for o in bpy.data.objects:
     for m in getattr(o, 'modifiers', []):

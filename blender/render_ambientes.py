@@ -39,6 +39,9 @@ def mirar(eye, alvo, fov):
     cam.location = eye
     cam.rotation_euler = (Vector(alvo) - Vector(eye)).to_track_quat('-Z', 'Y').to_euler()
     cd.lens = 12 / math.tan(math.radians(fov) / 2)   # vertical fov, like THREE.PerspectiveCamera
+    # T19: a photographic depth of field, focused on the target; far exterior views get a wider aperture (soft background)
+    foco = (Vector(alvo) - Vector(eye)).length
+    cd.dof.use_dof = True; cd.dof.focus_distance = foco; cd.dof.aperture_fstop = 2.8 if foco > 12 else 5.6
 
 def tree(o):
     yield o

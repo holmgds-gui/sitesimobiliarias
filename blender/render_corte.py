@@ -1,7 +1,7 @@
 # T21: the house "opens" (as in the wearebrand reel): from a 3/4 aerial view the camera glides to the planta-terreo camera while
 # the roof and the upper floor rise ~4 m and fade out. The last frame matches public/ambientes/planta-terreo.jpg.
 #   blender -b sobrado.blend -P render_corte.py -- previa [--amostras 64]        -> 6 frames, 960x540, in blender/video_quadros_corte_previa
-#   blender -b sobrado.blend -P render_corte.py -- quadros [--celular]           -> every frame, PNG (resumes where it stopped)
+#   blender -b sobrado.blend -P render_corte.py -- quadros                       -> every frame, 1280x720 PNG (resumes where it stopped)
 #   blender -b -P render_corte.py -- codificar                                    -> site-sobrado/public/video/corte*.mp4 + corte.jpg
 # Nothing is saved to the .blend: the fade nodes and the animation exist only in this run.
 import bpy, math, os, sys
@@ -9,10 +9,10 @@ from mathutils import Vector
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['previa']
-modo, celular = args[0], '--celular' in args
+modo = args[0]
 amostras = int(args[args.index('--amostras') + 1]) if '--amostras' in args else (64 if modo == 'previa' else 48)
 N = 120  # 4 s at 30 fps
-PASTA = os.path.join(AQUI, 'video_quadros_corte' + ('_previa' if modo == 'previa' else '_celular' if celular else ''))
+PASTA = os.path.join(AQUI, 'video_quadros_corte' + ('_previa' if modo == 'previa' else ''))
 SAIDA = os.path.join(AQUI, '..', 'site-sobrado', 'public', 'video')
 INICIO = dict(eye=[30, 11, 15], alvo=[0, 1, -0.5], fov=35)   # three.js coords, like cameras.json: front-right 3/4 view
 
@@ -50,8 +50,6 @@ if modo in ('previa', 'quadros'):
 
     eye0, alvo0, eye1, alvo1 = t2b(INICIO['eye']), t2b(INICIO['alvo']), t2b(FIM['eye']), t2b(FIM['alvo'])
     fov0, fov1 = INICIO['fov'], FIM['fov']
-    if celular:  # upright 720x1280: the same path, wider vertical fov so the house still fits across
-        fov0, fov1 = g['fov_retrato'](fov0), g['fov_retrato'](fov1)
     cam.rotation_mode = 'QUATERNION'
     for f in range(1, N + 1):
         t = (f - 1) / (N - 1); k = suave(0, 1, t)
@@ -62,7 +60,7 @@ if modo in ('previa', 'quadros'):
         cd.dof.focus_distance = (alvo - eye).length; cd.dof.aperture_fstop = 2.8
         for p in ('location', 'rotation_quaternion'): cam.keyframe_insert(p, frame=f)
         cd.keyframe_insert('lens', frame=f); cd.dof.keyframe_insert('focus_distance', frame=f)
-        h = suave(0.10, 0.70, t); a = 1 - suave(0.30, 0.82, t)
+        h = suave(0.08, 0.55, t); a = 1 - suave(0.40, 0.85, t)   # rise first (~3 m by the time it starts fading), then vanish
         for r, dz in sobe.items():
             r.delta_location = (0, 0, dz * h); r.keyframe_insert('delta_location', frame=f)
         for o in some:
@@ -72,8 +70,7 @@ if modo in ('previa', 'quadros'):
                 o.color[3] = a; o.keyframe_insert('color', index=3, frame=f)
     s.frame_start, s.frame_end = 1, N
     s.render.fps = 30
-    if celular: s.render.resolution_x, s.render.resolution_y = 720, 1280
-    else: s.render.resolution_x, s.render.resolution_y = (960, 540) if modo == 'previa' else (1280, 720)
+    s.render.resolution_x, s.render.resolution_y = (960, 540) if modo == 'previa' else (1280, 720)
     s.render.image_settings.file_format = 'PNG'; s.render.use_overwrite = False
     os.makedirs(PASTA, exist_ok=True)
     if modo == 'previa':
@@ -84,7 +81,7 @@ if modo in ('previa', 'quadros'):
         s.render.use_persistent_data = True
         s.render.filepath = os.path.join(PASTA, '####'); bpy.ops.render.render(animation=True)
 else:  # codificar: H.264, a keyframe every 2 frames so the site can scrub it with the scroll
-    for nome, pasta, (w, h) in (('corte.mp4', 'video_quadros_corte', (1280, 720)), ('corte_celular.mp4', 'video_quadros_corte_celular', (720, 1280))):
+    for nome, pasta, (w, h) in (('corte.mp4', 'video_quadros_corte', (1280, 720)), ('corte_celular.mp4', 'video_quadros_corte', (854, 480))):  # phones show the plan in 16:9 too: same frames, smaller
         pasta = os.path.join(AQUI, pasta)
         if not os.path.isdir(pasta): continue
         quadros = sorted(f for f in os.listdir(pasta) if f.endswith('.png'))
@@ -97,7 +94,7 @@ else:  # codificar: H.264, a keyframe every 2 frames so the site can scrub it wi
         st.frame_final_duration = len(quadros)
         if hasattr(s.render.image_settings, 'media_type'): s.render.image_settings.media_type = 'VIDEO'
         s.render.image_settings.file_format = 'FFMPEG'
-        ff = s.render.ffmpeg; ff.format = 'MPEG4'; ff.codec = 'H264'; ff.constant_rate_factor = 'MEDIUM'
+        ff = s.render.ffmpeg; ff.format = 'MPEG4'; ff.codec = 'H264'; ff.constant_rate_factor = sys.argv[-1] if sys.argv[-1] in ('MEDIUM', 'LOW', 'VERYLOW', 'LOWEST') else 'LOW'  # size: corte <= 2.5 MB, celular <= 1.5 MB
         ff.ffmpeg_preset = 'GOOD'; ff.gopsize = 2; ff.max_b_frames = 0; ff.audio_codec = 'NONE'
         s.render.filepath = os.path.join(SAIDA, nome); s.render.use_file_extension = False
         with bpy.context.temp_override(scene=s):

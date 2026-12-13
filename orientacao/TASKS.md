@@ -214,4 +214,4 @@ Tarefas enviadas pelo A direto aos agentes, pelo Orca. Cada agente roda na próp
 - Depois: revisão geral do A (celular e PC) e deploy.
 - T16 — Corrigir as fotos com defeito apontadas na T15 (IA deformada, verticais mal enquadradas, suites/jardim). Dono: B (Claude), branch `tarefa/T16-fotos`. status: done
 - T16 — Fotos: deformações, verticais ruins, enquadramento das suítes/jardim, IA da Sala. status: done (13/12, branch `tarefa/T16-fotos`, ver `handoff/T16.md`).
-- T17 — Materiais: madeira esburacada da escada (bar/sala de TV) e faixa na copa da árvore (vista da rua). status: review (13/12, branch `tarefa/T17-materiais`, ver `handoff/T17.md`).
+- T17 — Materiais: madeira esburacada da escada (bar/sala de TV) e faixa na copa da árvore (vista da rua). status: done (13/12, branch `tarefa/T17-materiais`, ver `handoff/T17.md`).

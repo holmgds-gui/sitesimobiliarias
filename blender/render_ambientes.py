@@ -105,6 +105,7 @@ else:
         cid = c['id']
         if pedidos and cid not in pedidos: continue
         if retrato and (cid.startswith('planta-') or cid == 'suite-master-andar'): continue
+        if retrato: c = {**c, **c.get('retrato', {})}  # an upright photo may frame its own view (same keys as the camera)
         t0 = time.time()
         andares(c.get('modo', 'casa')); hora(c.get('hora', 'dia'))
         s.view_settings.exposure = exp0 + c.get('exposicao', 0)

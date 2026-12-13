@@ -213,3 +213,4 @@ Tarefas enviadas pelo A direto aos agentes, pelo Orca. Cada agente roda na próp
 - T15 — IA na foto horizontal da Sala + folha de contatos de todas as fotos. Dono: B (Claude), branch `tarefa/T15-ia-sala`. status: done (conferência feita; IA pulada por RAM)
 - Depois: revisão geral do A (celular e PC) e deploy.
 - T16 — Corrigir as fotos com defeito apontadas na T15 (IA deformada, verticais mal enquadradas, suites/jardim). Dono: B (Claude), branch `tarefa/T16-fotos`. status: doing
+- T16 — Fotos: deformações, verticais ruins, enquadramento das suítes/jardim, IA da Sala. status: review (13/12, branch `tarefa/T16-fotos`, ver `handoff/T16.md`).

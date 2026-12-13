@@ -93,6 +93,8 @@ export const CAMS = Object.fromEntries(CAMERAS.map((c) => [c.id, c]))
 // phone held upright: the same photo cameras rendered 1080×1920 with a wider vertical fov (render_ambientes.py "retrato")
 export const fovRetrato = (fov) => Math.min(80, 2 * Math.atan(Math.tan((fov * Math.PI) / 360) * 16 / 9) * 180 / Math.PI)
 export const fotoUrl = (id, retrato) => `/ambientes/${retrato ? 'retrato/' : ''}${id}.jpg`
+// an upright photo may frame its own view: the optional "retrato" block of a camera overrides eye/alvo/fov/exposicao
+export const camDe = (id, retrato) => retrato && CAMS[id].retrato ? { ...CAMS[id], ...CAMS[id].retrato } : CAMS[id]
 // ids that have an upright photo; the host answers missing files with index.html (200), so check the type
 export const checarRetratos = () => Promise.all(CAMERAS.map((c) => fetch(fotoUrl(c.id, true), { method: 'HEAD' })
   .then((r) => r.ok && r.headers.get('content-type')?.startsWith('image/') && c.id, () => false)))

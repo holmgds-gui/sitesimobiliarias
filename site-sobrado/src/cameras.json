@@ -293,7 +293,7 @@
   ],
   "fov": 60,
   "modo": "casa",
-  "exposicao": 0,
+  "exposicao": 0.6,
   "retrato": {
    "alvo": [
     -12.55,

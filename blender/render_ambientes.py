@@ -39,6 +39,9 @@ def mirar(eye, alvo, fov):
     cam.location = eye
     cam.rotation_euler = (Vector(alvo) - Vector(eye)).to_track_quat('-Z', 'Y').to_euler()
     cd.lens = 12 / math.tan(math.radians(fov) / 2)   # vertical fov, like THREE.PerspectiveCamera
+    # T19: a photographic depth of field, focused on the target; far exterior views get a wider aperture (soft background)
+    foco = (Vector(alvo) - Vector(eye)).length
+    cd.dof.use_dof = True; cd.dof.focus_distance = foco; cd.dof.aperture_fstop = 2.8 if foco > 12 else 5.6
 
 def tree(o):
     yield o
@@ -69,10 +72,17 @@ env = next(n for n in s.world.node_tree.nodes if n.type == 'TEX_ENVIRONMENT'); c
 sol = bpy.data.objects.get('Sol'); sol_dia = sol.data.energy if sol else 0
 fundo = next(n for n in s.world.node_tree.nodes if n.type == 'BACKGROUND').inputs['Strength']; fundo_dia = fundo.default_value
 CEU_NOITE = 0.35  # sky strength at night, as a fraction of the day's; with the noite camera's exposicao it matches the 3D Noite's brightness
-def hora(h):
+rot = s.world.node_tree.nodes.get('T19_rot'); rot_dia = rot.inputs['Rotation'].default_value[2] if rot else 0
+nevoa = s.compositing_node_group.nodes.get('T19c_forca') if s.compositing_node_group else None
+nevoa_dia = nevoa.inputs[1].default_value if nevoa else 0
+def hora(h):  # 'dia' (default): the file's sky (the T19 sunset); 'claro': the earlier day sky; 'azul': blue hour
     noite = h == 'azul'
     fundo.default_value = fundo_dia * (CEU_NOITE if noite else 1)
-    env.image = bpy.data.images.load(os.path.join(os.path.dirname(bpy.data.filepath), 'ceu_originais', 'hora_azul.hdr'), check_existing=True) if noite else ceu_dia
+    claro = h == 'claro' and 'ceu_dia' in bpy.data.images
+    if rot: rot.inputs['Rotation'].default_value[2] = 0 if (noite or claro) else rot_dia
+    if nevoa: nevoa.inputs[1].default_value = 0 if noite else nevoa_dia  # T19 aerial haze: daylight only
+    env.image = (bpy.data.images.load(os.path.join(os.path.dirname(bpy.data.filepath), 'ceu_originais', 'hora_azul.hdr'), check_existing=True)
+                 if noite else bpy.data.images['ceu_dia'] if claro else ceu_dia)
     if sol: sol.data.energy = 0 if noite else sol_dia
 
 def fov_retrato(fov):

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ACABAMENTOS, AREA_EXTERNA, CONTATO, DESC, DIFERENCIAIS, FICHA, GALERIA, IMOVEL, LOTE, PLANTAS, PROXIMIDADES, brl, m2, whatsapp, zap,
+  ACABAMENTOS, AREA_EXTERNA, CONTATO, DESC, DIFERENCIAIS, FICHA, GALERIA, IMOVEL, LOTE, PLANTAS, PROXIMIDADES, TOUR, brl, m2, whatsapp, zap,
 } from './dados'
 
 // simple line icons (24 × 24)
@@ -62,7 +62,7 @@ export function ChamadaTour({ onTour, onLivre }) {
         </div>
         <div>
           <Titulo n="02" eyebrow="Tour 3D">Visite a casa por dentro.</Titulo>
-          <p className="lead">Caminhe por 11 paradas com fotos realistas ou navegue cômodo a cômodo na planta em 3D.</p>
+          <p className="lead">Caminhe por {TOUR.length} paradas com fotos realistas ou navegue cômodo a cômodo na planta em 3D.</p>
           <div className="acoes">
             <button className="cta" onClick={onTour}>Começar tour guiado</button>
             <button className="ghost-escuro" onClick={onLivre}>Explorar livremente</button>

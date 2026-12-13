@@ -6,7 +6,7 @@ import bpy, os, sys
 
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['quadros']
 amostras = int(args[args.index('--amostras') + 1]) if '--amostras' in args else 48
-BASE = r"D:\Claude\Site para imobiliarias"
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # raiz do repo (vale em qualquer worktree)
 QUADROS = os.path.join(BASE, 'blender', args[args.index('--pasta') + 1] if '--pasta' in args else 'video_quadros')  # --pasta video_quadros_ia for the AI frames
 SAIDA = os.path.join(BASE, 'site-sobrado', 'public', 'video')
 

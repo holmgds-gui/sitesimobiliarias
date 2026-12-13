@@ -12,7 +12,7 @@ amostras = opt('--amostras', 256)
 escala = opt('--escala', 100)
 pedidos = args or ['capa', 'aerea', 'fachada', 'piscina', 'interior', 'terreo', 'superior']
 
-SITE = r"D:\Claude\Site para imobiliarias\site-sobrado\public"
+SITE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "site-sobrado", "public")
 s = bpy.context.scene
 s.render.engine = 'CYCLES'
 cp = bpy.context.preferences.addons['cycles'].preferences

@@ -13,7 +13,7 @@
 | O quê | Onde |
 |---|---|
 | Blender 5.3.1 | `F:\Blender` (Blender MCP) |
-| Modelo 3D | `D:\Claude\Site para imobiliarias\blender\sobrado.blend` (texturas embutidas) |
+| Modelo 3D | `F:\Projetos\Imobiliarias\Site para imobiliarias\blender\sobrado.blend` (texturas embutidas) |
 | Árvores (atlas) | `blender/tex/arvore_*.png`. HDRs originais em `blender/ceu_originais/` |
 | Site | `site-sobrado/`. Conteúdo em `src/dados.js`; página em `src/App.jsx`, `src/Cena.jsx`, `src/Secoes.jsx`, `src/styles.css` |
 | Fotos e vídeo (Blender Cycles) | `blender/render_fotos.py` e `blender/render_video.py` (como usar: no topo de cada script) |
@@ -23,10 +23,10 @@
 
 ## Comandos
 ```powershell
-cd "D:\Claude\Site para imobiliarias\site-sobrado"; npm run dev
+cd "F:\Projetos\Imobiliarias\Site para imobiliarias\site-sobrado"; npm run dev
 ```
 ```powershell
-cd "D:\Claude\Site para imobiliarias\site-sobrado"; npm run deploy
+cd "F:\Projetos\Imobiliarias\Site para imobiliarias\site-sobrado"; npm run deploy
 ```
 
 ## Estado atual (v7, 10/12/2026): tour por scroll + fotos verticais
@@ -44,6 +44,11 @@ cd "D:\Claude\Site para imobiliarias\site-sobrado"; npm run deploy
   - A IA nas verticais é a T6, em andamento.
 - **Ideia guardada:** o usuário tem 4,5 créditos no Higgsfield (vídeo = 35, imagem = 0,75). Não gastar sem os vídeos de referência que ele mencionou.
 - **No ar:** versão 58e5c57b.
+
+## Onde fica tudo (desde 13/12/2026, no SSD M.2 F:)
+- Projeto (repo git): `F:\Projetos\Imobiliarias\Site para imobiliarias` (no Orca: repo `a3669cc8…`). O antigo `D:\Claude\Site para imobiliarias` é só **cópia de segurança**: não use.
+- ComfyUI: `F:\Projetos\Ferramentas\ComfyUI`. Vigia de temperatura: `F:\Projetos\Ferramentas\pc-temp`. `D:\Claude\ComfyUI` e `D:\Claude\pc-temp` são links (junções) para eles, então caminhos antigos continuam funcionando.
+- Blender: `F:\Blender\blender.exe`. Os scripts do `blender/` agora acham a raiz do repo sozinhos (`__file__`), e funcionam em qualquer worktree.
 
 ## v9 (13/12/2026): prévia no WhatsApp, fotos corrigidas
 - T14 (Antigravity): og:image absoluta 1200×630 (`public/galeria/og.jpg`), favicons, robots.txt; Lighthouse mobile 99–100 nas 4 categorias.

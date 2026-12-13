@@ -6,7 +6,7 @@ import bpy, json, math, os
 from collections import deque
 from mathutils import Vector
 
-BASE = r"D:\Claude\Site para imobiliarias"
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # raiz do repo (vale em qualquer worktree)
 X0, Y0, X1, Y1, C = -1.0, -1.0, 34.0, 16.0, 0.2   # blender coords; the street is on +x
 W, H = int((X1 - X0) / C), int((Y1 - Y0) / C)
 S = bpy.context.scene

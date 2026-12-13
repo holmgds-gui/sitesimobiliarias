@@ -19,6 +19,8 @@ if args[0] == 'quadros':
     s.cycles.device = 'GPU'; s.cycles.samples = amostras
     s.cycles.use_denoising = True; s.cycles.use_adaptive_sampling = True
     s.render.use_persistent_data = True
+    nevoa = s.compositing_node_group.nodes.get('T19c_forca') if s.compositing_node_group else None
+    if nevoa: nevoa.inputs[1].default_value = 0.2  # T19 aerial haze: the drone is >60 m from everything, full strength washes it out
     s.camera = bpy.data.objects['DroneCam']
     s.frame_start, s.frame_end = 1, 120
     s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = 1280, 720, 100

@@ -216,4 +216,4 @@ Tarefas enviadas pelo A direto aos agentes, pelo Orca. Cada agente roda na próp
 - T16 — Fotos: deformações, verticais ruins, enquadramento das suítes/jardim, IA da Sala. status: done (13/12, branch `tarefa/T16-fotos`, ver `handoff/T16.md`).
 - T17 — Materiais: madeira esburacada da escada (bar/sala de TV) e faixa na copa da árvore (vista da rua). status: done (13/12, branch `tarefa/T17-materiais`, ver `handoff/T17.md`).
 - T18 — Navegação no estilo da referência wearebrand: planta interativa (cartão azul-marinho + hotspots) e visualizador de ambiente em tela cheia (vidro fosco, minimapa, carrossel). Dono: B (Claude), branch `tarefa/T18-navegacao-ref`. status: done (ver `handoff/T18.md`). O corte do drone (item 2) fica com o A.
-- T19 — Blender passo a passo (12 etapas: Blockout → Realism), fotos H/V e GLB refeitos. Dono: B (Claude), branch `tarefa/T19-blender`. status: review (13/12, ver `handoff/T19.md`).
+- T19 — Blender passo a passo (12 etapas: Blockout → Realism), fotos H/V e GLB refeitos. Dono: B (Claude), branch `tarefa/T19-blender`. status: done (13/12, merge e deploy por A).

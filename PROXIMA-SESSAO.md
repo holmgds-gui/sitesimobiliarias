@@ -45,6 +45,11 @@ cd "D:\Claude\Site para imobiliarias\site-sobrado"; npm run deploy
 - **Ideia guardada:** o usuário tem 4,5 créditos no Higgsfield (vídeo = 35, imagem = 0,75). Não gastar sem os vídeos de referência que ele mencionou.
 - **No ar:** versão 58e5c57b.
 
+## v9 (13/12/2026): prévia no WhatsApp, fotos corrigidas
+- T14 (Antigravity): og:image absoluta 1200×630 (`public/galeria/og.jpg`), favicons, robots.txt; Lighthouse mobile 99–100 nas 4 categorias.
+- T15–T17: fotos conferidas uma a uma; suítes, jardim, closet, área gourmet e vista aérea reenquadradas (campo opcional `retrato` no cameras.json); madeira do pilar/escada e copa da árvore corrigidas no .blend. A IA na Sala foi testada e rejeitada (borrava).
+- Antigravity liberado de novo (13/12).
+
 ## v8 (11/12/2026): 3D realista, site leve
 - **Lightmaps do Cycles (T9/T9b):** `blender/assar_luz.py` assa a luz de dia e de noite (2048 px) em `public/luz/*.webp`; `Cena.jsx` aplica como lightMap. As cadeiras de jantar do Poly Haven ficam fora do atlas: o unwrap delas sujava as outras ilhas (como detectar está no handoff T9b). N8AO 1.2.
 - **3D sob demanda (T12):** a parte 3D (Canvas, tour por scroll e interface do tour) fica em `src/Palco.jsx`, carregado com React.lazy quando o navegador fica ocioso, perto do #tour ou no clique. O JS inicial tem 79 KB gzip.

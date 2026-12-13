@@ -210,6 +210,6 @@ Tarefas enviadas pelo A direto aos agentes, pelo Orca. Cada agente roda na próp
 
 ## Rodada 13/12 (Antigravity liberado de novo)
 - T14 — Prévia no WhatsApp (og:image absoluta, 1200×630) + Lighthouse no celular. Dono: B (Antigravity), branch `tarefa/T14-whatsapp-lighthouse`. status: done
-- T15 — IA na foto horizontal da Sala + folha de contatos de todas as fotos. Dono: B (Claude), branch `tarefa/T15-ia-sala`. status: doing
+- T15 — IA na foto horizontal da Sala + folha de contatos de todas as fotos. Dono: B (Claude), branch `tarefa/T15-ia-sala`. status: done (conferência feita; IA pulada por RAM)
 - Depois: revisão geral do A (celular e PC) e deploy.
-
+- T16 — Corrigir as fotos com defeito apontadas na T15 (IA deformada, verticais mal enquadradas, suites/jardim). Dono: B (Claude), branch `tarefa/T16-fotos`. status: doing

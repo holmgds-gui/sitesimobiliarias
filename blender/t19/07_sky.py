@@ -6,7 +6,7 @@ import numpy as np
 
 AQUI = os.path.dirname(bpy.data.filepath)
 HDR = os.path.join(AQUI, 'ceu_originais', 'the_sky_is_on_fire_4k.hdr')
-AZ_SOL = math.radians(55)   # where the sun must be, seen from the house: 0 = +x (the street), 90 = +y
+AZ_SOL = math.radians(30)   # where the sun must be, seen from the house: 0 = +x (the street), 90 = +y
 
 w = bpy.context.scene.world; nt = w.node_tree
 env = next(n for n in nt.nodes if n.type == 'TEX_ENVIRONMENT')

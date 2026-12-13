@@ -9,12 +9,13 @@ def material(nome, cor, metal, rug):
     m.use_nodes = True
     b = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
     b.inputs['Base Color'].default_value = (*cor, 1); b.inputs['Metallic'].default_value = metal; b.inputs['Roughness'].default_value = rug
+    m.use_backface_culling = True  # glTF single-sided: the tour camera passes through frames and must not see their insides
     return m
-ESQ = material('esquadria', (0.045, 0.045, 0.05), 0.9, 0.35)       # anodised graphite aluminium
+ESQ =material('esquadria', (0.045, 0.045, 0.05), 0.9, 0.35)       # anodised graphite aluminium
 PEIT = material('peitoril', (0.62, 0.58, 0.52), 0.0, 0.45)          # warm light stone
 
 def caixa(bm, a, b):  # axis-aligned box between corners a and b
-    x0, y0, z0 = a; x1, y1, z1 = b
+    (x0, x1), (y0, y1), (z0, z1) = (sorted((a[i], b[i])) for i in range(3))  # sorted corners keep the faces pointing out
     vs = [bm.verts.new(v) for v in ((x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0), (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1))]
     for f in ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
         bm.faces.new([vs[i] for i in f])
@@ -44,10 +45,16 @@ def objeto(nome, pai, mats, bm):
 F, VID = 0.05, 0.012  # frame face width, glass thickness
 for andar, piso in (('Terreo', 0.0), ('Superior', 3.0)):
     vid = bpy.data.objects[f'{andar}_vidro']
-    if vid.get('t19_model'): continue
+    if 't19_ilhas' in vid: lista = [(list(v[:3]), list(v[3:])) for v in vid['t19_ilhas']]   # original openings, kept
+    elif vid.get('t19_model'):  # thinned before the islands were stored: rebuild them, frames were 10 cm deep
+        lista = [(a, b) for a, b in ilhas(vid)]
+        for a, b in lista:
+            ex = 0 if b[0] - a[0] < b[1] - a[1] else 1; m = (a[ex] + b[ex]) / 2; a[ex], b[ex] = m - 0.05, m + 0.05
+    else: lista = ilhas(vid)
+    vid['t19_ilhas'] = [list(a) + list(b) for a, b in lista]
     Mi = vid.matrix_world.inverted()
     bv, be = bmesh.new(), bmesh.new(); sills = 0
-    for a, b in ilhas(vid):
+    for a, b in lista:
         ex = 0 if b[0] - a[0] < b[1] - a[1] else 1          # thin axis (across the wall)
         ln = 1 - ex                                          # along the wall
         meio, esp = (a[ex] + b[ex]) / 2, b[ex] - a[ex]
@@ -61,6 +68,7 @@ for andar, piso in (('Terreo', 0.0), ('Superior', 3.0)):
         prof = min(esp, 0.10)
         box(be, a[ln], b[ln], b[2] - F, b[2], prof); box(be, a[ln], b[ln], a[2], a[2] + F, prof)
         n = max(1, math.ceil((b[ln] - a[ln]) / 1.8))         # panels of at most 1.8 m: sliding-door leaves
+        n += 1 - n % 2                                       # odd, so no mullion in the middle: the site tour exits there
         for k in range(n + 1):
             l0 = min(max(a[ln] + (b[ln] - a[ln]) * k / n - F / 2, a[ln]), b[ln] - F)  # jambs flush with the opening
             box(be, l0, l0 + F, a[2], b[2], prof)

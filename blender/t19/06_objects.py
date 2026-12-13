@@ -154,4 +154,17 @@ for andar, sel in (('t', lambda z: z < 2.9), ('s', lambda z: z >= 2.9)):
     if andar == 's': ob.parent = SUP; ob.matrix_parent_inverse = SUP.matrix_world.inverted()
     sol = ob.modifiers.new('esp', 'SOLIDIFY'); sol.thickness = 0.004
 bpy.data.meshes.remove(me)
+
+# pool shell: the water box had nothing under it, so through clear water the pool read as a dark pond; light aqua tiles
+ag = bpy.data.objects['Terreno_agua']; a, b = bbox([ag])
+pis = bpy.data.materials.get('piscina_azulejo') or bpy.data.materials.new('piscina_azulejo'); pis.use_nodes = True
+pb = next(n for n in pis.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+pb.inputs['Base Color'].default_value = (0.42, 0.68, 0.74, 1); pb.inputs['Roughness'].default_value = 0.3
+bm = bmesh.new(); e = 0.004
+x0, y0, x1, y1, z0, z1 = a.x + e, a.y + e, b.x - e, b.y - e, a.z + e, b.z - 0.02
+v = [bm.verts.new(p) for p in ((x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0), (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1))]
+for f in ((0, 1, 2, 3), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)):  # floor and walls, facing in
+    bm.faces.new([v[i] for i in f])
+pm = bpy.data.meshes.new('T19_piscina'); bm.to_mesh(pm); bm.free(); pm.materials.append(pis)
+po = bpy.data.objects.new('T19_piscina', pm); COL.objects.link(po); po['t19_obj'] = True
 print('T19 06 objects ok:', len([o for o in bpy.data.objects if o.get('t19_obj')]), 'objetos,', n_cort, 'janelas com cortina')

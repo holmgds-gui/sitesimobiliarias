@@ -44,7 +44,7 @@ for nome in ('janela',):  # neighbours' windows: dark reflective glass, no inter
 a = bpy.data.materials['agua']; limpar(a)
 valores(a, Base_Color=(0.85, 0.97, 1.0, 1), Roughness=0.02, IOR=1.33, Transmission_Weight=1.0)
 sombra_passa(a, (0.55, 0.85, 0.9))
-vol = no(a, 'ShaderNodeVolumeAbsorption', 'vol', 350, -300); vol.inputs['Color'].default_value = (0.25, 0.75, 0.8, 1); vol.inputs['Density'].default_value = 1.2
+vol = no(a, 'ShaderNodeVolumeAbsorption', 'vol', 350, -300); vol.inputs['Color'].default_value = (0.35, 0.82, 0.88, 1); vol.inputs['Density'].default_value = 0.35
 a.node_tree.links.new(vol.outputs[0], saida(a).inputs['Volume'])
 ru = no(a, 'ShaderNodeTexNoise', 'ondas', -500, -400); ru.inputs['Scale'].default_value = 1.5; ru.inputs['Detail'].default_value = 4
 bump = no(a, 'ShaderNodeBump', 'bump', -250, -400); bump.inputs['Strength'].default_value = 0.15; bump.inputs['Distance'].default_value = 0.02

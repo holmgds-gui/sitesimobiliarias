@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ACABAMENTOS, AREA_EXTERNA, CONTATO, DESC, DIFERENCIAIS, FICHA, GALERIA, IMOVEL, LOTE, PLANTAS, PROXIMIDADES, TOUR, brl, m2, whatsapp, zap,
+  ACABAMENTOS, AREA_EXTERNA, CONTATO, DESC, DIFERENCIAIS, FICHA, GALERIA, IMOVEL, PROXIMIDADES, TOUR, brl, m2, whatsapp, zap,
 } from './dados'
 
 // simple line icons (24 × 24)
@@ -28,7 +28,7 @@ export const Icon = ({ n, size = 22 }) => (
   </svg>
 )
 
-const Titulo = ({ n, eyebrow, children }) => (
+export const Titulo = ({ n, eyebrow, children }) => (
   <header className="sec-titulo">
     <span className="eyebrow"><b>{n}</b> {eyebrow}</span>
     <h2>{children}</h2>
@@ -67,48 +67,6 @@ export function ChamadaTour({ onTour, onLivre }) {
             <button className="cta" onClick={onTour}>Começar tour guiado</button>
             <button className="ghost-escuro" onClick={onLivre}>Explorar livremente</button>
           </div>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-export function Plantas({ rooms, onRoom }) {
-  const [aba, setAba] = useState(0)
-  const [andar, src] = PLANTAS[aba]
-  const doAndar = rooms
-    .filter((r) => r.userData.andar === andar)
-    .sort((a, b) => b.userData.area - a.userData.area)
-  const pos = (r) => ({ left: `${((r.userData.center.x + LOTE.x / 2) / LOTE.x) * 100}%`, top: `${((r.userData.center.z + LOTE.z / 2) / LOTE.z) * 100}%` })
-  return (
-    <section id="plantas" className="sec">
-      <div className="wrap">
-        <Titulo n="03" eyebrow="Plantas humanizadas">Cada ambiente, com a área de cada um.</Titulo>
-        <div className="abas" role="tablist">
-          {PLANTAS.map(([a], i) => (
-            <button key={a} role="tab" aria-selected={aba === i} className={aba === i ? 'on' : ''} onClick={() => setAba(i)}>{a}</button>
-          ))}
-        </div>
-        <div className="planta-grid">
-          <figure className="planta">
-            <img src={src} alt={`Planta humanizada do ${andar.toLowerCase()}`} loading="lazy" />
-            {doAndar.map((r) => (
-              <button key={r.name} className="hot" style={pos(r)} onClick={() => onRoom(r)} title={`Ver ${r.userData.nome} em 3D`}>
-                <span>{r.userData.nome}</span>
-              </button>
-            ))}
-            <figcaption>Clique num ambiente para vê-lo em 3D. Planta ilustrativa, sem escala.</figcaption>
-          </figure>
-          <ul className="areas">
-            {doAndar.map((r) => (
-              <li key={r.name}>
-                <button onClick={() => onRoom(r)}>
-                  <span>{r.userData.nome}</span><span>{m2(r.userData.area)} m²</span>
-                </button>
-              </li>
-            ))}
-            <li className="nota">Áreas aproximadas, medidas na planta.</li>
-          </ul>
         </div>
       </div>
     </section>

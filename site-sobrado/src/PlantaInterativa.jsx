@@ -1,0 +1,72 @@
+import { lazy, Suspense, useState } from 'react'
+import { CAMS, COMODOS, PLANTAS, idDe, m2 } from './dados'
+import { Titulo } from './Secoes'
+
+const Ambiente = lazy(() => import('./Ambiente')) // only downloaded when a room is opened
+
+// where a point of the model (three.js coords) lands on a 16:9 render of camera `cam` (eye, alvo, vertical fov), in %
+export function projetar({ eye, alvo, fov }, p, asp = 16 / 9) {
+  const sub = (a, b) => a.map((v, i) => v - b[i])
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+  const unit = (a) => a.map((v) => v / Math.hypot(...a))
+  const f = unit(sub(alvo, eye)), r = unit([-f[2], 0, f[0]]) // right = forward × up(0,1,0)
+  const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]]
+  const d = sub(p, eye), t = Math.tan((fov * Math.PI) / 360), z = dot(d, f)
+  return [(dot(d, r) / (z * t * asp) + 1) * 50, (1 - dot(d, u) / (z * t)) * 50]
+}
+export const posNa = (planta, c) => {
+  const [l, t] = planta.pos?.[c.nome] ?? projetar(CAMS[planta.cam], c.c)
+  return { left: `${l}%`, top: `${t}%` }
+}
+// rooms of a floor, biggest first; only those with a photo open the viewer (the laundry has none)
+export const comodosDe = (andar) => COMODOS.filter((c) => c.andar === andar)
+const temFoto = (c) => !!CAMS[idDe(c.nome)]
+
+export default function PlantaInterativa({ onGaleria, on3D }) {
+  const [aba, setAba] = useState(0)
+  const [aberto, setAberto] = useState(null) // index in `fotos`
+  const planta = PLANTAS[aba]
+  const todos = comodosDe(planta.andar), fotos = todos.filter(temFoto)
+  return (
+    <section id="plantas" className="sec">
+      <div className="wrap">
+        <Titulo n="03" eyebrow="Planta interativa">Toque num cômodo e entre nele.</Titulo>
+        <div className="planta-grid">
+          <div>
+            <div className="abas" role="tablist" aria-label="Pavimento">
+              {PLANTAS.map((p, i) => (
+                <button key={p.andar} role="tab" aria-selected={aba === i} className={aba === i ? 'on' : ''} onClick={() => setAba(i)}>{p.andar}</button>
+              ))}
+            </div>
+            <div className="planta-cartao">
+              <figure className="planta">
+                <img src={planta.src} alt={`Planta 3D do ${planta.andar.toLowerCase()}, mobiliada`} loading="lazy" width="1920" height="1080" />
+                {fotos.map((c, i) => (
+                  <button key={c.nome} className="hot" style={posNa(planta, c)} onClick={() => setAberto(i)} aria-label={`Ver ${c.nome}`}>
+                    <span>{c.nome}</span>
+                  </button>
+                ))}
+              </figure>
+            </div>
+            <p className="planta-dica">Toque num ponto para ver o ambiente</p>
+          </div>
+          <ul className="areas">
+            {todos.map((c) => (
+              <li key={c.nome}>
+                {temFoto(c)
+                  ? <button onClick={() => setAberto(fotos.indexOf(c))}><span>{c.nome}</span><span>{m2(c.area)} m²</span></button>
+                  : <div className="sem-foto"><span>{c.nome}</span><span>{m2(c.area)} m²</span></div>}
+              </li>
+            ))}
+            <li className="nota">Áreas aproximadas, medidas na planta.</li>
+          </ul>
+        </div>
+      </div>
+      {aberto !== null && (
+        <Suspense fallback={null}>
+          <Ambiente planta={planta} lista={fotos} inicio={aberto} onClose={() => setAberto(null)} onGaleria={onGaleria} on3D={on3D} />
+        </Suspense>
+      )}
+    </section>
+  )
+}

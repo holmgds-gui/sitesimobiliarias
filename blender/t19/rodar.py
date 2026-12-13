@@ -1,5 +1,5 @@
 # T19 runner: applies step scripts to the open .blend, saves it, then renders the step preview (3 fixed cameras).
-#   blender -b sobrado.blend -P t19/rodar.py -- [NN ...] [--previa <pasta> <prefixo>] [--sem-salvar]
+#   blender -b sobrado.blend -P t19/rodar.py -- [NN | script.py ...] [--previa <pasta> <prefixo>] [--cams id,id] [--sem-salvar]
 # Each step script blender/t19/NN_*.py is idempotent: running 01..12 in order on sobrado_antes_T19.blend gives the final .blend.
 import bpy, glob, os, sys
 
@@ -8,11 +8,14 @@ args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 previa = None
 if '--previa' in args:
     i = args.index('--previa'); previa = args[i + 1:i + 3]; del args[i:i + 3]
+camlist = ('vista-fachada', 'sala-de-estar', 'vista-aerea')
+if '--cams' in args:
+    i = args.index('--cams'); camlist = args[i + 1].split(','); del args[i:i + 2]
 salvar = '--sem-salvar' not in args
 etapas = [a for a in args if not a.startswith('--')]
 
 for nn in etapas:
-    arq = glob.glob(os.path.join(AQUI, nn + '_*.py'))[0]
+    arq = nn if nn.endswith('.py') else glob.glob(os.path.join(AQUI, nn + '_*.py'))[0]  # a step number or a script path
     print('T19 ETAPA', os.path.basename(arq), flush=True)
     exec(compile(open(arq, encoding='utf-8').read(), arq, 'exec'), {'__file__': arq, '__name__': 't19'})
 if etapas and salvar:
@@ -29,7 +32,7 @@ if previa:  # quick look: Cycles GPU, 64 samples, 960 px; the cameras and floors
     s.render.resolution_x, s.render.resolution_y = 960, 540
     cams = {c['id']: c for c in g['json'].load(open(g['CAMERAS'], encoding='utf-8'))}
     os.makedirs(pasta, exist_ok=True)
-    for cid in ('vista-fachada', 'sala-de-estar', 'vista-aerea'):
+    for cid in camlist:
         c = cams[cid]
         g['andares'](c.get('modo', 'casa')); g['hora'](c.get('hora', 'dia'))
         s.view_settings.exposure = exp0 + c.get('exposicao', 0)

@@ -117,12 +117,15 @@ export const GALERIA = [
   ['/galeria/fachada.jpg', 'Fachada vista da rua'],
 ]
 
-// plantas humanizadas: renderizadas de cima no Blender, cobrindo o lote inteiro (30 × 15 m)
+// planta interativa: render 16:9 de cada pavimento. `cam` (cameras.json) projeta o centro de cada cômodo na imagem.
+// Para trocar a imagem: novo src + a câmera dele; ou, para um render sem câmera, `pos: { 'Nome': [left %, top %] }`.
 export const PLANTAS = [
-  ['Térreo', '/plantas/terreo.jpg'],
-  ['Superior', '/plantas/superior.jpg'],
+  { andar: 'Térreo', src: '/ambientes/planta-terreo.jpg', cam: 'planta-terreo' },
+  { andar: 'Superior', src: '/ambientes/planta-superior.jpg', cam: 'planta-superior' },
 ]
-export const LOTE = { x: 30, z: 15 } // tamanho do lote em metros (a cena tem o centro do lote na origem)
+// cômodos do modelo (objetos room_* do sobrado.blend): nome, andar, área e centro em coordenadas three.js.
+// Fixos aqui para a planta funcionar sem baixar o 3D. Mudou um cômodo no Blender? Gere de novo (handoff T18).
+export { default as COMODOS } from './comodos.json'
 
 // câmeras: [olho x, y, z, alvo x, y, z]. A rua fica em +x, a garagem em -z e a piscina em -x.
 export const VIEWS = {

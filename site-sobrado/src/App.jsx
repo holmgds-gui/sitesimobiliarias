@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ChamadaTour, Contato, Ficha, Galeria, Icon, Lightbox, Localizacao, OImovel, Plantas, Rodape, Simulador } from './Secoes'
+import { ChamadaTour, Contato, Ficha, Galeria, Icon, Lightbox, Localizacao, OImovel, Rodape, Simulador } from './Secoes'
+import PlantaInterativa from './PlantaInterativa'
 import { IMOVEL, brl, zap } from './dados'
 
 // the 3D (three.js, R3F, drei, postprocessing, Cena, tour) is its own chunk: the landing shows without waiting for it
@@ -129,7 +130,7 @@ export default function App() {
       <main>
         <OImovel rooms={rooms} />
         <ChamadaTour onTour={() => abrir('tour')} onLivre={() => abrir('livre')} />
-        <Plantas rooms={rooms} onRoom={(r) => abrir('livre', r)} />
+        <PlantaInterativa onGaleria={() => setLightbox(0)} on3D={(nome) => abrir('livre', rooms.find((r) => r.userData.nome === nome))} />
         <Galeria onOpen={setLightbox} />
         <Ficha />
         <Simulador />

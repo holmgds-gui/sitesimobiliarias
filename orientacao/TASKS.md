@@ -209,7 +209,7 @@ Tarefas enviadas pelo A direto aos agentes, pelo Orca. Cada agente roda na próp
 - T6b — feita pelo A (11/12): as 13 fotos verticais com IA (`blender/ia/retrato`, 720×1280) não foram trocadas. O ganho de realismo é sutil (comparação em `gravacoes/T6b_comparacao.png`, sem deformações), mas elas têm 1/3 a menos de resolução que os renders de 1080×1920, e isso pesa mais num celular de tela densa. Refazer com `--largura 1080`, se a IA voltar a ser usada.
 
 ## Rodada 13/12 (Antigravity liberado de novo)
-- T14 — Prévia no WhatsApp (og:image absoluta, 1200×630) + Lighthouse no celular. Dono: B (Antigravity), branch `tarefa/T14-whatsapp-lighthouse`. status: doing
+- T14 — Prévia no WhatsApp (og:image absoluta, 1200×630) + Lighthouse no celular. Dono: B (Antigravity), branch `tarefa/T14-whatsapp-lighthouse`. status: review
 - T15 — IA na foto horizontal da Sala + folha de contatos de todas as fotos. Dono: B (Claude), branch `tarefa/T15-ia-sala`. status: doing
 - Depois: revisão geral do A (celular e PC) e deploy.
 

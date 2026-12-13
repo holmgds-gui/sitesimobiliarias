@@ -41,7 +41,7 @@ function Filme() {
     raf = requestAnimationFrame(quadro)
     return () => { if (url) URL.revokeObjectURL(url); cancelAnimationFrame(raf) }
   }, [])
-  return <video ref={v} className="filme" poster="/video/inicio.jpg" muted playsInline preload="auto" aria-hidden="true" />
+  return <video ref={v} className="filme" poster="/video/inicio.jpg" muted playsInline preload="none" aria-hidden="true" />
 }
 
 export default function App() {
@@ -72,14 +72,15 @@ export default function App() {
     addEventListener('scroll', onScroll, { passive: true })
     return () => removeEventListener('scroll', onScroll)
   }, [])
-  // start loading the 3D when the browser goes idle after the first paint, or earlier if the visitor nears the tour section
+  // start loading the 3D after initial load settles (7s idle), when nearing #tour, or on click
   useEffect(() => {
+    let idleId
     const ir = () => setCarregar(true)
-    const id = window.requestIdleCallback ? requestIdleCallback(ir) : setTimeout(ir, 200)
+    const id = setTimeout(() => { idleId = window.requestIdleCallback ? requestIdleCallback(ir) : ir() }, 7000)
     const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && ir(), { rootMargin: '100% 0px' })
     const sec = document.getElementById('tour')
     if (sec) io.observe(sec)
-    return () => { window.cancelIdleCallback ? cancelIdleCallback(id) : clearTimeout(id); io.disconnect() }
+    return () => { clearTimeout(id); if (idleId && window.cancelIdleCallback) cancelIdleCallback(idleId); io.disconnect() }
   }, [])
 
   const pronto = rooms.length > 0
@@ -88,7 +89,7 @@ export default function App() {
     <div className={'app t-' + time + (explorar ? ' explorando' : '')}>
       <header className={'nav' + (rolou ? ' solida' : '') + (menu ? ' aberta' : '')}>
         <a className="marca" href="#inicio" onClick={() => setMenu(false)}><b>{IMOVEL.marca[0]}</b><span>{IMOVEL.marca[1]}</span></a>
-        <nav className="links">
+        <nav className="links" aria-label="Principal">
           <button onClick={() => abrir('tour')}>Tour 3D</button>
           {LINKS.map(([h, l]) => <a key={h} href={h} onClick={() => setMenu(false)}>{l}</a>)}
         </nav>

@@ -8,7 +8,7 @@ import { carregarMapa, rota, visivel } from './caminho'
 import { pose, trilha } from './tour'
 import { Ceu, House, Pins, Sun } from './Cena'
 import { Icon } from './Secoes'
-import { CAMS, DESC, ENTRADAS, FOTO_VISTA, checarRetratos, fotoUrl, fovRetrato, MODES, SEM_INTERIOR, TIMES, TOUR, VIEWS, VIEW_LABELS, idDe, m2, zap } from './dados'
+import { CAMS, camDe, DESC, ENTRADAS, FOTO_VISTA, checarRetratos, fotoUrl, fovRetrato, MODES, SEM_INTERIOR, TIMES, TOUR, VIEWS, VIEW_LABELS, idDe, m2, zap } from './dados'
 
 const A = CameraControlsImpl.ACTION
 // phones and weak machines: no ambient occlusion, smaller shadows
@@ -194,8 +194,8 @@ export default function Palco({ explorar, setExplorar, time, setTime, rooms, set
   }
   // a stop given as a photo id flies to that photo's camera
   const voarFoto = (fotoId, dentro = false, aoEntrar = null) => {
-    const k = CAMS[fotoId]
-    if (!k) return false
+    if (!CAMS[fotoId]) return false
+    const k = camDe(fotoId, ret.current.has(fotoId))
     let alvo = k.alvo
     if (dentro) { // inside, the orbit target sits 10 cm ahead of the eye so the visitor turns in place
       const d = k.alvo.map((v, i) => v - k.eye[i]), n = Math.hypot(...d)
@@ -325,7 +325,7 @@ export default function Palco({ explorar, setExplorar, time, setTime, rooms, set
     Promise.all([carregarMapa(), retP.current]).then(([g, rs]) => {
       const chave = [...rs].sort().join()
       if (!vivo || trRef.current?.chave === chave) return // replanned only when the photo set (orientation) changed
-      trRef.current = trilha(g, PARADAS.map((p) => ({ ...p, fov: fovDe(p.foto, p.fov) })), ENTRADAS.map((a) => new THREE.Vector3(...a)))
+      trRef.current = trilha(g, PARADAS.map((p) => { const k = p.foto && camDe(p.foto, ret.current.has(p.foto)); return k ? { ...p, eye: new THREE.Vector3(...k.eye), alvo: new THREE.Vector3(...k.alvo), fov: fovDe(p.foto, k.fov) } : p }), ENTRADAS.map((a) => new THREE.Vector3(...a)))
       trRef.current.chave = chave
       const t0 = trRef.current.tempos[passoRef.current]
       Object.assign(rolo.current, { cur: t0, alvo: t0, vel: 0, parado: passoRef.current })

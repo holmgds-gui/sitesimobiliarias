@@ -102,11 +102,12 @@ export const FOTO_VISTA = { aerea: 'vista-aerea', fachada: 'vista-fachada', rua:
 export const AREA_EXTERNA = ['Jardim', 'Piscina e Deck']
 
 // etiquetas de vidro do herói: ponto da casa em coordenadas three.js (projetado pela câmera `heroi` do cameras.json)
-// e, enquanto essa câmera não existe, o lugar fixo na foto 16:9 provisória (video/corte.jpg), em % [esquerda, topo]
+// e, enquanto essa câmera não existe, o lugar fixo na foto 16:9 provisória (video/corte.jpg), em % [esquerda, topo].
+// Os % fixos são a projeção dos mesmos pontos pela câmera inicial do corte.mp4 (blender/render_corte.py), que é a `heroi` da T23
 export const ETIQUETAS = [
-  { texto: 'Superior · 3 suítes', ir: 'plantas/superior', p: [1.5, 4.6, -1], pos: [55, 27] },
-  { texto: 'Térreo · living integrado', ir: 'plantas/terreo', p: [1.65, 1.3, 3.85], pos: [39, 60] },
-  { texto: 'Piscina e deck', ir: 'ambiente/piscina-e-deck', p: [-10.6, 0.3, 4.9], pos: [28.5, 46] },
+  { texto: 'Superior · 3 suítes', ir: 'plantas/superior', p: [2.5, 6.2, -1.5], pos: [55.7, 27.8] },
+  { texto: 'Térreo · living integrado', ir: 'plantas/terreo', p: [1.65, 1.3, 3.85], pos: [41.3, 53.5] },
+  { texto: 'Piscina e deck', ir: 'ambiente/piscina-e-deck', p: [-10.6, 0.3, 4.9], pos: [29.5, 45.1] },
 ]
 
 // planta interativa: render 16:9 de cada pavimento. `cam` (cameras.json) projeta o centro de cada cômodo na imagem.

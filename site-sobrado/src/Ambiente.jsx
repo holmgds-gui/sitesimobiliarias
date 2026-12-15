@@ -26,7 +26,7 @@ export default function Ambiente({ id, on3D }) {
   }, [cid])
   useEffect(() => {
     const tecla = (e) => {
-      if (e.target.closest?.('input, textarea, select, .gaveta')) return
+      if (document.querySelector('.gaveta-fundo')) return // the details drawer is open over this stage
       if (e.key === 'ArrowRight') mover(1)
       else if (e.key === 'ArrowLeft') mover(-1)
       else if (e.key === 'Escape') location.hash = `plantas/${slugAndar(c.andar)}`

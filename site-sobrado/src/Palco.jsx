@@ -16,6 +16,8 @@ const LEVE = matchMedia('(max-width: 760px)').matches || (navigator.hardwareConc
 const MOBILE = matchMedia('(max-width: 760px)').matches
 const CALMO = matchMedia('(prefers-reduced-motion: reduce)').matches
 
+// the details drawer (App) can open over the tour: wheel, touch and keys inside it are not for the camera
+const naGaveta = (e) => !!e.target.closest?.('.gaveta-fundo')
 const camQuarto = (r) => { const c = r.userData.center; return [c.x + 12, c.y + 18, c.z + 14, c.x, c.y, c.z] }
 // eye height inside the room, standing at one end and looking along its longest side
 const camInterior = (r) => {
@@ -305,6 +307,7 @@ export default function Palco({ explorar, setExplorar, time, setTime, rooms, set
   useEffect(() => {
     if (!explorar) return
     const k = (e) => {
+      if (document.querySelector('.gaveta-fundo')) return // the details drawer is open: its own Esc closes it
       if (e.key === 'Escape') { if (mais) setMais(false); else if (interior && nav === 'livre') sairInterior(); else if (selected) setSelected(null); else fechar() }
       if (nav === 'tour' && e.key === 'ArrowRight' && passo < TOUR.length - 1) { setDicaTour(false); ir(passo + 1) }
       if (nav === 'tour' && e.key === 'ArrowLeft' && passo > 0) { setDicaTour(false); ir(passo - 1) }
@@ -342,8 +345,8 @@ export default function Palco({ explorar, setExplorar, time, setTime, rooms, set
       r.alvo = Math.min(tr.total, Math.max(0, r.alvo + ds)); r.max = 3; r.toque = performance.now()
       if (CALMO) { const i = Math.min(tr.tempos.length - 1, Math.max(0, passoRef.current + Math.sign(ds))); r.alvo = tr.tempos[i]; r.cur = r.alvo - 1e-3 }
     }
-    const roda = (e) => { e.preventDefault(); mover(e.deltaY * (e.deltaMode ? 33 : 1) * 0.012) } // a wheel notch = 1.2 s of path
-    const fora = (e) => e.target.closest?.('.painel, .exp-topo, .dock, button, a')
+    const roda = (e) => { if (naGaveta(e)) return; e.preventDefault(); mover(e.deltaY * (e.deltaMode ? 33 : 1) * 0.012) } // a wheel notch = 1.2 s of path
+    const fora = (e) => e.target.closest?.('.painel, .exp-topo, .dock, button, a, .gaveta-fundo')
     const tocaIni = (e) => { y0 = fora(e) ? null : e.touches[0].clientY }
     const tocaMove = (e) => { if (y0 === null) return; e.preventDefault(); const y = e.touches[0].clientY; mover((y0 - y) * 0.03); y0 = y }
     addEventListener('wheel', roda, { passive: false })

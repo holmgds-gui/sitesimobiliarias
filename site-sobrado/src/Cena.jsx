@@ -4,7 +4,7 @@ import { use, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { TIMES } from './dados'
 
-const ACCENT = '#b5643c'
+const ACCENT = '#2f6bff' // T22: the app's blue (was terracotta)
 
 // Cycles lighting baked into lightmaps (blender/assar_luz.py): sky, lamps and bounced light. The sun's direct light stays
 // real-time. Phones and weak machines (same test as App.jsx) get the 1024 px maps.

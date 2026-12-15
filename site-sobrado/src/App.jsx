@@ -41,6 +41,7 @@ export default function App() {
       setRota(r); setAbertura(false)
       noApp.current[r.nome] = true // entered from inside the app: leaving can go Back
       if (r.nome === 'detalhes') return
+      if (r.nome === antes.nome && r.arg === antes.arg) return // the drawer closed: the stage under it (a tour stop, too) stays as it was
       setCorte(r.nome === 'plantas' && antes.nome === 'visao' && !CALMO ? (r.arg === 'superior' ? 'corte_superior' : 'corte') : null)
       if (r.nome !== antes.nome) setSaindo(antes)
       telaRef.current = r; setTela(r)

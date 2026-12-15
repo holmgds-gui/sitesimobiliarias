@@ -91,9 +91,10 @@ export default function App() {
         </a>
       </header>
 
+      {/* only a change of stage fades in: the first one paints at once (it holds the LCP image) */}
       <main className="etapas">
         {[saindo, tela].filter(Boolean).map((r) => (
-          <section key={r.nome} className={`etapa e-${r.nome}` + (r === tela ? ' entra' : ' sai')} aria-hidden={r === tela ? undefined : true}>
+          <section key={r.nome} className={`etapa e-${r.nome}` + (r !== tela ? ' sai' : saindo ? ' entra' : '')} aria-hidden={r === tela ? undefined : true}>
             {conteudo(r)}
           </section>
         ))}

@@ -7,7 +7,7 @@ import { Icon } from './Secoes'
 // 1. Opening: the aerial approach plays by itself (muted) and ends on the hero frame. Until T23 delivers aproximacao.mp4,
 // the old drone video plays and crossfades into the hero. Starts after `load`, so the poster stays the first paint.
 export function Abertura({ onFim }) {
-  const v = useRef()
+  const v = useRef(), poster = useRef()
   const [some, setSome] = useState(0) // fade-out length in ms, 0 = still showing
   const fim = useRef(null)
   fim.current = (ms) => { if (!some) { setSome(ms); setTimeout(onFim, ms) } }
@@ -20,7 +20,9 @@ export function Abertura({ onFim }) {
       el.onended = () => fim.current(exato ? 300 : 600) // the approach ends on the hero itself: a short fade is enough
       el.play().catch(() => fim.current(600))
     }
-    const comecar = () => carregarVideo('aproximacao').then((u) => [u, true], () => carregarVideo('drone').then((u) => [u, false]))
+    // the poster paints first: it is the LCP, and a video frame shown before it would take that place
+    const comecar = () => poster.current.decode().catch(() => {})
+      .then(() => carregarVideo('aproximacao').then((u) => [u, true], () => carregarVideo('drone').then((u) => [u, false])))
       .then(tocar, () => vivo && fim.current(600))
     if (document.readyState === 'complete') comecar()
     else addEventListener('load', comecar, { once: true })
@@ -29,7 +31,9 @@ export function Abertura({ onFim }) {
   }, [])
   return (
     <div className={'abertura' + (some ? ' some' : '')} style={{ '--dur': `${some}ms` }}>
-      <video ref={v} poster="/video/inicio.jpg" muted playsInline preload="none" aria-hidden="true" />
+      {/* the poster is its own image (the first paint and LCP); the video plays over it once downloaded */}
+      <img ref={poster} src="/video/inicio.jpg" alt="" fetchPriority="high" />
+      <video ref={v} muted playsInline preload="none" aria-hidden="true" />
       <button className="pular" onClick={() => fim.current(400)}>Pular</button>
     </div>
   )
@@ -60,7 +64,7 @@ export function Visao({ abertura }) {
     <>
       {/* photo and labels share one box with the photo's own aspect, covering the stage: the labels stay on the house */}
       <div className="heroi-caixa" style={{ '--asp': asp }}>
-        <img src={src} alt={`${IMOVEL.nome} ao pôr do sol, vista do alto`} fetchPriority="high"
+        <img src={src} alt={`${IMOVEL.nome} ao pôr do sol, vista do alto`} fetchPriority={abertura ? 'low' : 'high'}
           onLoad={(e) => setAsp(e.target.naturalWidth / e.target.naturalHeight)}
           onError={() => setK((i) => Math.min(i + 1, FOTOS.length - 1))} />
         {!abertura && ETIQUETAS.map((e, i) => {

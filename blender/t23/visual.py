@@ -35,8 +35,11 @@ def horizonte(faixa=0.03, sat=1.75, val=1.3, hue=0.485):
     if tx:
         g = np.empty(tx.image.size[0] * tx.image.size[1] * 4, np.float32); tx.image.pixels.foreach_get(g)
         media = tuple(g.reshape(-1, 4)[:, :3].mean(axis=0)) + (1.0,)
-        for l in list(p.inputs['Base Color'].links): nt.links.remove(l)
-        p.inputs['Base Color'].default_value = media
+        # nodes['T23_textura'] factor: 0 = flat (hero), 1 = the textured grass (seen from high up, render_aproximacao)
+        orig = p.inputs['Base Color'].links[0].from_socket
+        mt = nt.nodes.new('ShaderNodeMix'); mt.name = 'T23_textura'; mt.data_type = 'RGBA'
+        ent(mt, 'Factor').default_value = 0.0; ent(mt, 'A').default_value = media
+        nt.links.new(orig, ent(mt, 'B')); nt.links.new(sai(mt), p.inputs['Base Color'])
     for nome in ('Normal', 'Roughness'):
         for l in list(p.inputs[nome].links): nt.links.remove(l)
     out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL' and n.is_active_output)

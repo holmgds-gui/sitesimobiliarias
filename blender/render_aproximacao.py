@@ -44,6 +44,7 @@ if modo in ('previa', 'quadros'):
     # so from 400 m the neighbourhood reads clearly instead of drowning in haze
     ms = s.world.mist_settings; m0 = (ms.start, ms.depth)
     lm = bpy.data.materials['grama_longe'].node_tree.nodes['LONGE_map']; l0 = (lm.inputs['From Min'].default_value, lm.inputs['From Max'].default_value)
+    tex = visual.ent(bpy.data.materials['grama_longe'].node_tree.nodes['T23_textura'], 'Factor')   # far grass: textured from high up, flat (as in heroi.jpg) near the end
     eye1, alvo = t2b(H['eye']), t2b(H['alvo'])
     cam.rotation_mode = 'QUATERNION'; cd.dof.use_dof = True
     for v in qual:
@@ -58,6 +59,7 @@ if modo in ('previa', 'quadros'):
             cd.dof.focus_distance = (alvo - eye).length; cd.dof.aperture_fstop = 2.8
             ms.start, ms.depth = m0[0] * k, m0[1] * k
             lm.inputs['From Min'].default_value, lm.inputs['From Max'].default_value = l0[0] * k, l0[1] * k
+            tex.default_value = min(1.0, max(0.0, (k - 1.5) / 3)); tex.keyframe_insert('default_value', frame=f)
             for p in ('location', 'rotation_quaternion'): cam.keyframe_insert(p, frame=f)
             cd.dof.keyframe_insert('focus_distance', frame=f)
             ms.keyframe_insert('start', frame=f); ms.keyframe_insert('depth', frame=f)

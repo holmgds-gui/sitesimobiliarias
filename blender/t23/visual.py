@@ -91,7 +91,7 @@ def cidade(raio=950, semente=23):
         n = o.name
         if o.type not in ('MESH', 'CURVE') or o.hide_render: continue
         if n.startswith('Entorno_grama'): continue   # the ground stays chao_longe / the original block's own
-        if not n.startswith(('Entorno_', 'T13_', 'arvore_', 'arbusto_')) or n.startswith('arbusto_casa'): continue
+        if not n.startswith(('Entorno_', 'T13_', 'arvore_')): continue   # the geometry-node shrubs stay out: heavy, and invisible from up high
         p = o.matrix_world.translation
         if n.startswith(('arvore_', 'arbusto_', 'T13_arbusto')) and LOTE[0] <= p.x <= LOTE[2] and LOTE[1] <= p.y <= LOTE[3]: continue
         bloco.objects.link(o)
@@ -144,7 +144,9 @@ def grama_igual():
                 except (TypeError, AttributeError): pass
 
 def aplicar(cam_data):
-    grama_igual(); cidade()
+    grama_igual()
+    import os
+    if os.environ.get('T23_SEM_CIDADE') != '1': cidade()
     neb = horizonte(sat=1.75, val=1.3, hue=0.485); sol(); hsv = ceu(1.75, 1.3, 0.485)
     nevoa(neb)   # the T19 aerial haze takes the horizon's color, so near and far haze agree
     cam_data.clip_end = 30000

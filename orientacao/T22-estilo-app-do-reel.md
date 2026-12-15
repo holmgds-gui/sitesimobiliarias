@@ -27,7 +27,7 @@ Hoje o site é uma landing page que rola (hero, O imóvel, Tour, Plantas, Galeri
    - imagem de pôr do sol em tela cheia; hoje `video/corte.jpg`, depois `video/heroi.jpg` e `heroi_celular.jpg` da T23;
    - **etiquetas de vidro flutuando presas na casa:** "Superior · 3 suítes", "Térreo · living integrado", "Piscina e deck", cada uma com uma linha fina até o ponto;
    - posições pela câmera do herói com `projetar()`; a T23 grava a câmera `heroi` em `cameras.json`, e até lá posições fixas em %;
-   - no canto inferior esquerdo, título grande "Residência Aurora" + linha "380 m² · 4 suítes · piscina" e o botão "Explorar plantas";
+   - no canto inferior esquerdo, título grande "Residência Aurora" + linha com os números de `IMOVEL` em `dados.js` (450 m² de terreno · 4 suítes · 3 vagas; nunca invente números) e o botão "Explorar plantas";
    - clicar numa etiqueta de andar leva às Plantas daquele andar.
 3. **Plantas:**
    - ao entrar no Térreo vindo do herói, toca `corte.mp4` por tempo (não por rolagem) e termina sobre a planta;

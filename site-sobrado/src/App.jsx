@@ -67,6 +67,8 @@ export default function App() {
   const abrir3D = (nome) => { pedidoProx.current = { como: 'livre', nome }; location.hash = 'tour' }
   const pronto = rooms.length > 0
   const ativa = rota.nome
+  // phones: the pills scroll sideways, keep the active one in view
+  useEffect(() => { document.querySelector('.pilulas .on')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: CALMO ? 'auto' : 'smooth' }) }, [ativa])
 
   const conteudo = (r) => {
     if (r.nome === 'visao') return <><Visao abertura={abertura} />{abertura && <Abertura onFim={() => setAbertura(false)} />}</>

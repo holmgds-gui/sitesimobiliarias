@@ -81,6 +81,8 @@ async def main():
             await cdp('Emulation.setTouchEmulationEnabled', enabled=True, maxTouchPoints=5)
             await cdp('Page.addScriptToEvaluateOnNewDocument', source=AJUDA)
             await cdp('Page.navigate', url=URL)
+            await asyncio.sleep(1)  # the new document must be attached before evaluating in it
+            await cdp('Runtime.evaluate', expression="new Promise(async r => { for (let i = 0; i < 240 && !document.querySelector('.barra'); i++) await new Promise(q => setTimeout(q, 100)); r() })", awaitPromise=True)
             await cdp('Page.startScreencast', format='jpeg', quality=82, maxWidth=W * ESCALA, maxHeight=H * ESCALA, everyNthFrame=1)
             t0 = time.time()
             r = await cdp('Runtime.evaluate', expression=ROTEIRO, awaitPromise=True, returnByValue=True)

@@ -433,5 +433,33 @@
   "modo": "casa",
   "hora": "azul",
   "exposicao": 1.2
+ },
+ {
+  "id": "heroi",
+  "eye": [
+   30,
+   11,
+   15
+  ],
+  "alvo": [
+   0,
+   1,
+   -0.5
+  ],
+  "fov": 35,
+  "modo": "casa",
+  "retrato": {
+   "eye": [
+    30,
+    11,
+    15
+   ],
+   "alvo": [
+    0,
+    1,
+    -0.5
+   ],
+   "fov": 58.5
+  }
  }
 ]

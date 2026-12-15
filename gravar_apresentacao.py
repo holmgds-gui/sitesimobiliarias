@@ -1,4 +1,4 @@
-# Records a phone-sized demo of the site, as if someone were using it (scroll, gallery, 3D tour, simulator).
+# Records a phone-sized demo of the site, as if someone were using it: the stages of the app (T22), the 3D tour, details.
 # Chrome (separate profile) via DevTools screencast; frames encoded with PyAV. Reusable for any property site.
 #   D:\Claude\ComfyUI\venv\Scripts\python gravar_apresentacao.py [url] [saida.mp4]
 import asyncio, base64, json, os, shutil, subprocess, sys, tempfile, time, urllib.request
@@ -26,20 +26,16 @@ window.botao = txt => [...document.querySelectorAll('button')].find(b => b.offse
 '''
 
 ROTEIRO = r'''(async () => {
-  for (let i = 0; i < 240 && !document.querySelector('.palco.pronto'); i++) await esperar(250); // 3D loaded, page idle
-  await esperar(1500);
-  const hero = document.querySelector('.hero'); const vv = document.querySelector('.filme'), amostras = []; const iv = setInterval(() => amostras.push(vv.currentTime.toFixed(2) + (vv.seeking ? 's' : '') + '@' + Math.round(scrollY) + ':' + hero.style.getPropertyValue('--voo') + ':' + vv.readyState), 700); await rolar(hero.offsetHeight - innerHeight, 7000); clearInterval(iv); await esperar(800);
-  const vid = document.querySelector('.filme'), tv = amostras.join(' ') + (vid ? ` video ${vid.currentTime.toFixed(2)}/${vid.duration} src=${vid.src.slice(0, 5)}` : '');
-  await ate('#imovel'); await esperar(2600);
-  await ate('#tour'); await esperar(1800);
-  await ate('#plantas'); await esperar(2600);
-  await ate('#galeria'); await esperar(1200);
-  await tocar('.foto.f0'); await esperar(2200);
-  for (let i = 0; i < 4; i++) { await tocar('.lightbox .nav-r'); await esperar(2000) }
-  await tocar('.lightbox .fechar'); await esperar(800);
-  await ate('#tour'); await esperar(600);
-  await tocar(botao('Começar tour guiado')); await esperar(1500);
-  for (let i = 0; i < 80 && document.querySelector('.exp-carregando'); i++) await esperar(250);
+  const ir = async (h, ms) => { location.hash = h; await esperar(ms) };
+  for (let i = 0; i < 240 && !document.querySelector('.abertura') && !document.querySelector('.heroi-txt'); i++) await esperar(250);
+  for (let i = 0; i < 60 && document.querySelector('.abertura'); i++) await esperar(250); // the opening plays to the hero
+  await esperar(3000);
+  await tocar('.heroi-txt .btn'); await esperar(7000); // the house opens over the ground-floor plan
+  await tocar(document.querySelectorAll('.pilulas-andar a')[1]); await esperar(2500);
+  await tocar('.planta .hot'); await esperar(2500);
+  for (let i = 0; i < 3; i++) { await tocar('.amb-seta.r'); await esperar(1800) }
+  await ir('tour', 1500);
+  for (let i = 0; i < 160 && !document.querySelector('.palco.pronto'); i++) await esperar(250);
   await esperar(2500);
   for (let i = 0; i < 12; i++) {
     const b = botao('Próximo'); if (!b) break
@@ -48,12 +44,10 @@ ROTEIRO = r'''(async () => {
     for (let t = 0; t < 200 && document.querySelector('.palco').dataset.chegada === antes; t++) await esperar(100) // the camera walks there
     await esperar(2800)
   }
-  await tocar(botao('Voltar ao site')); await esperar(1000);
-  await ate('#ficha'); await esperar(2200);
-  await ate('#financiamento'); await esperar(3000);
-  await ate('#localizacao'); await esperar(2200);
-  await ate('#contato'); await esperar(3000);
-  return 'fim · ' + tv;
+  await tocar(botao('Sair do tour')); await esperar(1500);
+  await ir('detalhes', 2500);
+  for (const p of ['Simulador', 'Localização', 'Contato']) { await tocar(botao(p)); await esperar(2200) }
+  return 'fim';
 })()'''
 
 async def main():
@@ -87,7 +81,6 @@ async def main():
             await cdp('Emulation.setTouchEmulationEnabled', enabled=True, maxTouchPoints=5)
             await cdp('Page.addScriptToEvaluateOnNewDocument', source=AJUDA)
             await cdp('Page.navigate', url=URL)
-            await cdp('Runtime.evaluate', expression="new Promise(async r => { for (let i = 0; i < 240 && !document.querySelector('.palco.pronto'); i++) await new Promise(q => setTimeout(q, 250)); setTimeout(r, 2000) })", awaitPromise=True)
             await cdp('Page.startScreencast', format='jpeg', quality=82, maxWidth=W * ESCALA, maxHeight=H * ESCALA, everyNthFrame=1)
             t0 = time.time()
             r = await cdp('Runtime.evaluate', expression=ROTEIRO, awaitPromise=True, returnByValue=True)

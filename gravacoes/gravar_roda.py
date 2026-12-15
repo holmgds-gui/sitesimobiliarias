@@ -1,13 +1,13 @@
-# Records a phone-sized demo of the site, as if someone were using it (scroll, gallery, 3D tour, simulator).
+# Records the 3D tour driven only by the mouse wheel (phone size), for ferramentas/paredes.py. T22: the tour is the #tour stage.
 # Chrome (separate profile) via DevTools screencast; frames encoded with PyAV. Reusable for any property site.
-#   D:\Claude\ComfyUI\venv\Scripts\python gravar_apresentacao.py [url] [saida.mp4]
+#   D:\Claude\ComfyUI\venv\Scripts\python gravacoes\gravar_roda.py [url] [saida.mp4]
 import asyncio, base64, json, os, shutil, subprocess, sys, tempfile, time, urllib.request
 import aiohttp, av
 from PIL import Image
 import io
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'https://site-sobrado.site-sobrado.workers.dev/'
-SAIDA = sys.argv[2] if len(sys.argv) > 2 else os.path.join(r'D:\Claude\Site para imobiliarias', 'apresentacao.mp4')
+SAIDA = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), 'roda.mp4')
 CHROME = r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'  # Chrome here asks for admin rights
 W, H, ESCALA, FPS, PORTA = 390, 844, 2, 30, 9333
 
@@ -26,10 +26,8 @@ window.botao = txt => [...document.querySelectorAll('button')].find(b => b.offse
 '''
 
 ROTEIRO = r'''(async () => {
+  location.hash = 'tour'; // T22: the tour is a stage of the app, opened by its hash
   for (let i = 0; i < 240 && !document.querySelector('.palco.pronto'); i++) await esperar(250);
-  await esperar(1000);
-  await ate('#tour'); await esperar(600);
-  await tocar(botao('Começar tour guiado') || botao('tour'));
   for (let i = 0; i < 80 && document.querySelector('.exp-carregando'); i++) await esperar(250);
   await esperar(6000);
   const tr = window.__trilha.tr, r = window.__trilha.rolo;

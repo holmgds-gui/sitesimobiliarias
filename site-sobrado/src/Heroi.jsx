@@ -45,6 +45,10 @@ export function Visao({ abertura }) {
   // the labels follow the `heroi` camera (cameras.json, from T23) through projetar(); without it, fixed spots on the 16:9 photo
   const cam = CAMS.heroi && camDe('heroi', asp < 1)
   const ponto = (e) => (cam ? projetar(cam, e.p, asp) : e.pos)
+  // the cover crop hides the sides of a wide photo on a phone: drop labels whose point is cut off, keep the pills on screen
+  const [tela, setTela] = useState([innerWidth, innerHeight])
+  useEffect(() => { const f = () => setTela([innerWidth, innerHeight]); addEventListener('resize', f); return () => removeEventListener('resize', f) }, [])
+  const W = Math.max(tela[0], (tela[1] - 60) * asp), naTela = (l) => (l / 100) * W - (W - tela[0]) / 2
 
   useEffect(() => { // while the visitor looks at the hero, fetch the cut videos so "Plantas" starts at once
     if (abertura || CALMO) return
@@ -60,9 +64,11 @@ export function Visao({ abertura }) {
           onLoad={(e) => setAsp(e.target.naturalWidth / e.target.naturalHeight)}
           onError={() => setK((i) => Math.min(i + 1, FOTOS.length - 1))} />
         {!abertura && ETIQUETAS.map((e, i) => {
-          const [l, t] = ponto(e)
+          const [l, t] = ponto(e), x = naTela(l)
+          if (x < 12 || x > tela[0] - 12) return null
+          const dx = Math.min(Math.max(x, 100), tela[0] - 100) - x // half a pill from the edges
           return (
-            <div key={e.texto} className="etq" style={{ left: `${l}%`, top: `${t}%`, '--i': i }}>
+            <div key={e.texto} className="etq" style={{ left: `${l}%`, top: `${t}%`, '--i': i, '--dx': `${dx}px` }}>
               <i className="etq-linha" /><i className="etq-ponto" />
               <a className="etq-btn" href={`#${e.ir}`}>{e.texto}</a>
             </div>

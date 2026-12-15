@@ -13,6 +13,7 @@ def opt(name, default):
         i = args.index(name); v = args[i + 1]; del args[i:i + 2]; return int(v)
     return default
 amostras = opt('--amostras', 192)
+largura = opt('--largura', 1920)  # landscape width (16:9); T23 hero: 2560
 modo, pedidos = (args[0] if args else 'fotos'), args[1:]
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -109,7 +110,7 @@ else:
     orig = os.path.join(AQUI, 'renders_originais', 'retrato') if retrato else None
     if orig: os.makedirs(orig, exist_ok=True)
     s.cycles.samples = amostras
-    s.render.resolution_x, s.render.resolution_y = (1080, 1920) if retrato else (1920, 1080)
+    s.render.resolution_x, s.render.resolution_y = (1080, 1920) if retrato else (largura, largura * 9 // 16)
     exp0 = s.view_settings.exposure
     for c in cams:
         cid = c['id']

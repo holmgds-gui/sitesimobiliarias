@@ -256,12 +256,15 @@ export default function Palco({ explorar, setExplorar, time, setTime, rooms, set
       tour()
     } else livre()
   }
-  const fechar = () => {
-    setExplorar(false); setAuto(false); setSelected(null); setInterior(null); setMode('casa'); setLista(false); setMais(false); setCardAberto(false); setDicaTour(false)
+  // App owns the stage (#tour): leaving asks it; the reset runs when the stage is gone, whichever way the visitor left (Back too)
+  const fechar = () => setExplorar(false)
+  useEffect(() => {
+    if (explorar || !aberto.current) return
+    setAuto(false); setSelected(null); setInterior(null); setMode('casa'); setLista(false); setMais(false); setCardAberto(false); setDicaTour(false)
     aberto.current = false
     cam.current?.setLookAt(...VIEWS.intro, false) // next visit starts with the same glide in
     setFoto(null); voo.current++; fovPara(35); dentroRef.current = false
-  }
+  }, [explorar])
   const sairInterior = () => { const r = interior; setInterior(null); if (r) select(r) }
   const pickMode = (m) => { setInterior(null); setMode(m); setSelected(null); m === 'casa' ? go('aerea') : go('planta', 'planta-' + m) }
   const pickView = (v) => { setInterior(null); setMode('casa'); setSelected(null); go(v) }
@@ -273,9 +276,10 @@ export default function Palco({ explorar, setExplorar, time, setTime, rooms, set
   useEffect(() => {
     if (pedido) retP.current = innerHeight > innerWidth ? checarRetratos().then((s) => (ret.current = s)) : Promise.resolve(ret.current = new Set())
   }, [pedido])
-  useEffect(() => {
-    if (pedido && pedido !== feito.current && camPronta) { feito.current = pedido; abrir(pedido.como, pedido.r) }
-  }, [pedido, camPronta])
+  useEffect(() => { // a room asked by name ("Ver no tour 3D") waits for the model's rooms
+    if (!pedido || pedido === feito.current || !camPronta || (pedido.nome && !rooms.length)) return
+    feito.current = pedido; abrir(pedido.como, rooms.find((r) => r.userData.nome === pedido.nome))
+  }, [pedido, camPronta, rooms])
   const { progress } = useProgress()
   useEffect(() => setProgresso(progress), [progress])
 
@@ -444,7 +448,7 @@ export default function Palco({ explorar, setExplorar, time, setTime, rooms, set
         <div className="exp">
           {nav === 'livre' && foto && time === (CAMS[foto].hora || 'dia') && <div className="chip-foto" role="status">Imagem realista · arraste para voltar ao 3D</div>}
           <header className="exp-topo">
-            <button className="voltar" onClick={fechar}><span aria-hidden="true">←</span> Voltar ao site</button>
+            <button className="voltar" onClick={fechar}><span aria-hidden="true">←</span> Sair do tour</button>
             <div className="exp-acoes">
               <a className="exp-zap" href={zap('uma visita')} target="_blank" rel="noreferrer" aria-label="Falar no WhatsApp">
                 <Icon n="zap" size={18} /><span>WhatsApp</span>

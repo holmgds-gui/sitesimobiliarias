@@ -31,13 +31,6 @@ export const zap = (assunto) => whatsapp(`Olá! Tenho interesse na ${IMOVEL.nome
 export const brl = (n) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
 export const m2 = (n) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
 
-export const DIFERENCIAIS = [
-  ['pe', 'Pé-direito duplo', 'Sala de estar com 5,8 m de altura e vista do escritório.'],
-  ['piscina', 'Piscina e deck', 'Piscina em L com deck de madeira ao lado do gourmet.'],
-  ['gourmet', 'Área gourmet', 'Ilha com cooktop e mesa integrada à área externa.'],
-  ['folha', 'Jardim suspenso', 'Área verde no pavimento superior, sobre a garagem.'],
-]
-
 export const FICHA = [
   ['Tipologia', 'Sobrado contemporâneo, 2 pavimentos'],
   ['Terreno', '450 m² (30 × 15 m)'],
@@ -108,13 +101,12 @@ export const FOTO_VISTA = { aerea: 'vista-aerea', fachada: 'vista-fachada', rua:
 // fora da soma de área interna
 export const AREA_EXTERNA = ['Jardim', 'Piscina e Deck']
 
-// renderizadas no Blender (Eevee). A primeira também é a capa do site.
-export const GALERIA = [
-  ['/galeria/capa.jpg', 'Fachada ao entardecer'],
-  ['/galeria/aerea.jpg', 'Vista aérea'],
-  ['/galeria/interior.jpg', 'Sala de jantar e cozinha'],
-  ['/galeria/piscina.jpg', 'Piscina e deck'],
-  ['/galeria/fachada.jpg', 'Fachada vista da rua'],
+// etiquetas de vidro do herói: ponto da casa em coordenadas three.js (projetado pela câmera `heroi` do cameras.json)
+// e, enquanto essa câmera não existe, o lugar fixo na foto 16:9 provisória (video/corte.jpg), em % [esquerda, topo]
+export const ETIQUETAS = [
+  { texto: 'Superior · 3 suítes', ir: 'plantas/superior', p: [1.5, 4.6, -1], pos: [55, 27] },
+  { texto: 'Térreo · living integrado', ir: 'plantas/terreo', p: [1.65, 1.3, 3.85], pos: [39, 60] },
+  { texto: 'Piscina e deck', ir: 'ambiente/piscina-e-deck', p: [-10.6, 0.3, 4.9], pos: [28.5, 46] },
 ]
 
 // planta interativa: render 16:9 de cada pavimento. `cam` (cameras.json) projeta o centro de cada cômodo na imagem.

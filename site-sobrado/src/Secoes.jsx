@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ACABAMENTOS, AREA_EXTERNA, CONTATO, DESC, DIFERENCIAIS, FICHA, GALERIA, IMOVEL, PROXIMIDADES, TOUR, brl, m2, whatsapp, zap,
+  ACABAMENTOS, CONTATO, FICHA, IMOVEL, PROXIMIDADES, brl, whatsapp, zap,
 } from './dados'
 
 // simple line icons (24 × 24)
@@ -28,99 +28,20 @@ export const Icon = ({ n, size = 22 }) => (
   </svg>
 )
 
-export const Titulo = ({ n, eyebrow, children }) => (
+export const Titulo = ({ eyebrow, children }) => (
   <header className="sec-titulo">
-    <span className="eyebrow"><b>{n}</b> {eyebrow}</span>
-    <h2>{children}</h2>
+    <span className="eyebrow">{eyebrow}</span>
+    <h3>{children}</h3>
   </header>
 )
-
-export function OImovel({ rooms }) {
-  const internos = rooms.filter((r) => !AREA_EXTERNA.includes(r.userData.nome))
-  const area = internos.reduce((s, r) => s + r.userData.area, 0)
-  return (
-    <section id="imovel" className="sec">
-      <div className="wrap">
-        <Titulo n="01" eyebrow="O imóvel">Espaços integrados e lazer completo, em dois pavimentos.</Titulo>
-        <p className="lead">{area ? `${m2(Math.round(area))} m² de área interna somada · ` : ''}{IMOVEL.terreno} m² de terreno · {IMOVEL.suites} suítes · {IMOVEL.vagas} vagas.</p>
-        <div className="dif">
-          {DIFERENCIAIS.map(([i, t, d]) => (
-            <article key={t}><Icon n={i} /><h3>{t}</h3><p>{d}</p></article>
-          ))}
-        </div>
-      </div>
-    </section>
-  )
-}
-
-export function ChamadaTour({ onTour, onLivre }) {
-  return (
-    <section id="tour" className="sec chamada">
-      <div className="wrap chamada-grid">
-        <div className="chamada-img" style={{ backgroundImage: 'url(/galeria/aerea.jpg)' }}>
-          <button className="play" onClick={onTour} aria-label="Começar o tour 3D"><Icon n="cubo" size={30} /></button>
-        </div>
-        <div>
-          <Titulo n="02" eyebrow="Tour 3D">Visite a casa por dentro.</Titulo>
-          <p className="lead">Caminhe por {TOUR.length} paradas com fotos realistas ou navegue cômodo a cômodo na planta em 3D.</p>
-          <div className="acoes">
-            <button className="cta" onClick={onTour}>Começar tour guiado</button>
-            <button className="ghost-escuro" onClick={onLivre}>Explorar livremente</button>
-          </div>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-export function Galeria({ onOpen }) {
-  return (
-    <section id="galeria" className="sec">
-      <div className="wrap">
-        <Titulo n="04" eyebrow="Galeria">Imagens do projeto.</Titulo>
-        <div className="grade">
-          {GALERIA.map(([src, legenda], i) => (
-            <button key={src} className={'foto f' + i} onClick={() => onOpen(i)}>
-              <img src={src} alt={legenda} loading="lazy" />
-              <span>{legenda}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-    </section>
-  )
-}
-
-export function Lightbox({ start, onClose }) {
-  const [i, setI] = useState(start)
-  const n = GALERIA.length
-  const mover = (d) => setI((v) => (v + d + n) % n)
-  useEffect(() => {
-    const k = (e) => { if (e.key === 'Escape') onClose(); if (e.key === 'ArrowRight') mover(1); if (e.key === 'ArrowLeft') mover(-1) }
-    addEventListener('keydown', k)
-    return () => removeEventListener('keydown', k)
-  }, [])
-  const x0 = useRef(null) // swipe on phones
-  const [src, legenda] = GALERIA[i]
-  return (
-    <div className="lightbox" role="dialog" aria-label="Galeria" onClick={onClose}
-      onTouchStart={(e) => { x0.current = e.touches[0].clientX }}
-      onTouchEnd={(e) => { const d = e.changedTouches[0].clientX - x0.current; if (Math.abs(d) > 40) mover(d < 0 ? 1 : -1) }}>
-      <header><span>{i + 1} / {n} · {legenda}</span><button className="fechar" onClick={onClose}>Fechar ✕</button></header>
-      <img src={src} alt={legenda} onClick={(e) => e.stopPropagation()} />
-      <button className="nav-l" onClick={(e) => { e.stopPropagation(); mover(-1) }} aria-label="Anterior">‹</button>
-      <button className="nav-r" onClick={(e) => { e.stopPropagation(); mover(1) }} aria-label="Próxima">›</button>
-    </div>
-  )
-}
 
 export function Ficha() {
   return (
     <section id="ficha" className="sec">
       <div className="wrap ficha-grid">
         <div>
-          <Titulo n="05" eyebrow="Ficha técnica">Especificações e acabamentos.</Titulo>
-          <h3 className="sub">Acabamentos</h3>
+          <Titulo eyebrow="Ficha técnica">Especificações e acabamentos.</Titulo>
+          <h4 className="sub">Acabamentos</h4>
           <ul className="lista-check">
             {ACABAMENTOS.map((a) => <li key={a}><Icon n="check" size={18} />{a}</li>)}
           </ul>
@@ -149,11 +70,11 @@ export function Simulador() {
     return { fin, price, sacPrimeira, sacUltima, renda: sacPrimeira / 0.3 }
   }, [valor, entrada, anos, juros])
   return (
-    <section id="financiamento" className="sec escuro">
+    <section id="financiamento" className="sec">
       <div className="wrap sim-grid">
         <div>
-          <Titulo n="06" eyebrow="Financiamento">Simule as parcelas.</Titulo>
-          <p className="claro">Ajuste entrada, prazo e juros nas duas tabelas mais usadas: SAC (parcelas decrescentes) e Price (parcelas fixas).</p>
+          <Titulo eyebrow="Financiamento">Simule as parcelas.</Titulo>
+          <p>Ajuste entrada, prazo e juros nas duas tabelas mais usadas: SAC (parcelas decrescentes) e Price (parcelas fixas).</p>
           <div className="campos">
             <label><span>Valor do imóvel</span>
               <div className="moeda"><span>R$</span><input inputMode="numeric" value={brlInput(valor)}
@@ -193,7 +114,7 @@ export function Localizacao() {
     <section id="localizacao" className="sec sec-compacta">
       <div className="wrap loc-grid">
         <div>
-          <Titulo n="07" eyebrow="Localização">{IMOVEL.bairro}, {IMOVEL.cidade}.</Titulo>
+          <Titulo eyebrow="Localização">{IMOVEL.bairro}, {IMOVEL.cidade}.</Titulo>
           <p>Bairro residencial arborizado com serviços por perto. Endereço completo enviado no agendamento.</p>
           <a className="link-seta" href={zap('a localização')} target="_blank" rel="noreferrer">Perguntar sobre o endereço <Icon n="seta" size={18} /></a>
         </div>
@@ -225,7 +146,7 @@ export function Contato() {
     <section id="contato" className="sec contato">
       <div className="wrap contato-grid">
         <div>
-          <Titulo n="08" eyebrow="Contato">Agende sua visita.</Titulo>
+          <Titulo eyebrow="Contato">Agende sua visita.</Titulo>
           <p>Preencha para abrir a mensagem pronta no WhatsApp do corretor.</p>
           <div className="corretor">
             <div className="avatar" aria-hidden="true">{CONTATO.corretor[0]}</div>
@@ -251,11 +172,43 @@ export function Contato() {
 export function Rodape() {
   return (
     <footer className="rodape">
-      <div className="wrap">
-        <div className="marca"><b>{IMOVEL.marca[0]}</b><span>{IMOVEL.marca[1]}</span></div>
+      <div>
         <p>{CONTATO.corretor} · {CONTATO.creci}</p>
         <p className="mini">Site de demonstração. Imagens, plantas e valores ilustrativos, sujeitos a alteração. Céus e texturas: Poly Haven (CC0).</p>
       </div>
     </footer>
+  )
+}
+
+// 6. Details: a side drawer (bottom sheet on phones) with the data sheet, simulator, location and contact
+const PARTES = [['ficha', 'Ficha técnica'], ['financiamento', 'Simulador'], ['localizacao', 'Localização'], ['contato', 'Contato']]
+export function Detalhes({ onFechar }) {
+  const raiz = useRef()
+  useEffect(() => {
+    const antes = document.activeElement
+    const tecla = (e) => e.key === 'Escape' && onFechar()
+    addEventListener('keydown', tecla)
+    raiz.current.querySelector('.gaveta-fechar').focus()
+    return () => { removeEventListener('keydown', tecla); antes?.focus?.({ preventScroll: true }) }
+  }, [onFechar])
+  // the hash is the router: the index scrolls inside the drawer instead of following #ids
+  const ver = (id) => raiz.current.querySelector('#' + id).scrollIntoView({ behavior: 'smooth' })
+  return (
+    <div className="gaveta-fundo" onClick={onFechar}>
+      <aside className="gaveta" ref={raiz} role="dialog" aria-modal="true" aria-label="Detalhes do imóvel" onClick={(e) => e.stopPropagation()}>
+        <header className="gaveta-topo">
+          <h2>Detalhes</h2>
+          <button className="gaveta-fechar" onClick={onFechar} aria-label="Fechar detalhes">×</button>
+        </header>
+        <nav className="gaveta-indice" aria-label="Partes">
+          {PARTES.map(([id, nome]) => <button key={id} onClick={() => ver(id)}>{nome}</button>)}
+        </nav>
+        <Ficha />
+        <Simulador />
+        <Localizacao />
+        <Contato />
+        <Rodape />
+      </aside>
+    </div>
   )
 }

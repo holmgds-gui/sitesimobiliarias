@@ -1,0 +1,81 @@
+import { useEffect, useRef, useState } from 'react'
+import { CAMS, ETIQUETAS, IMOVEL, camDe } from './dados'
+import { CALMO, RETRATO, carregarVideo } from './midia'
+import { projetar } from './PlantaInterativa'
+import { Icon } from './Secoes'
+
+// 1. Opening: the aerial approach plays by itself (muted) and ends on the hero frame. Until T23 delivers aproximacao.mp4,
+// the old drone video plays and crossfades into the hero. Starts after `load`, so the poster stays the first paint.
+export function Abertura({ onFim }) {
+  const v = useRef()
+  const [some, setSome] = useState(0) // fade-out length in ms, 0 = still showing
+  const fim = useRef(null)
+  fim.current = (ms) => { if (!some) { setSome(ms); setTimeout(onFim, ms) } }
+  useEffect(() => {
+    let vivo = true
+    const tocar = ([url, exato]) => {
+      const el = v.current
+      if (!vivo || !el) return
+      el.src = url
+      el.onended = () => fim.current(exato ? 300 : 600) // the approach ends on the hero itself: a short fade is enough
+      el.play().catch(() => fim.current(600))
+    }
+    const comecar = () => carregarVideo('aproximacao').then((u) => [u, true], () => carregarVideo('drone').then((u) => [u, false]))
+      .then(tocar, () => vivo && fim.current(600))
+    if (document.readyState === 'complete') comecar()
+    else addEventListener('load', comecar, { once: true })
+    const limite = setTimeout(() => vivo && !v.current?.currentTime && fim.current(600), 9000) // slow network: don't hold the visitor
+    return () => { vivo = false; clearTimeout(limite); removeEventListener('load', comecar) }
+  }, [])
+  return (
+    <div className={'abertura' + (some ? ' some' : '')} style={{ '--dur': `${some}ms` }}>
+      <video ref={v} poster="/video/inicio.jpg" muted playsInline preload="none" aria-hidden="true" />
+      <button className="pular" onClick={() => fim.current(400)}>Pular</button>
+    </div>
+  )
+}
+
+// 2. Overview: the sunset hero photo full screen, glass labels pinned to the house and the title at the bottom left.
+// heroi.jpg / heroi_celular.jpg come from T23; until then the first frame of corte.mp4 (same camera) stands in.
+const FOTOS = RETRATO ? ['/video/heroi_celular.jpg', '/video/heroi.jpg', '/video/corte.jpg'] : ['/video/heroi.jpg', '/video/corte.jpg']
+export function Visao({ abertura }) {
+  const [k, setK] = useState(0)
+  const [asp, setAsp] = useState(16 / 9)
+  const src = FOTOS[k]
+  // the labels follow the `heroi` camera (cameras.json, from T23) through projetar(); without it, fixed spots on the 16:9 photo
+  const cam = CAMS.heroi && camDe('heroi', asp < 1)
+  const ponto = (e) => (cam ? projetar(cam, e.p, asp) : e.pos)
+
+  useEffect(() => { // while the visitor looks at the hero, fetch the cut videos so "Plantas" starts at once
+    if (abertura || CALMO) return
+    const t = setTimeout(() => { carregarVideo('corte').catch(() => {}); carregarVideo('corte_superior').catch(() => {}) }, 1200)
+    return () => clearTimeout(t)
+  }, [abertura])
+
+  return (
+    <>
+      {/* photo and labels share one box with the photo's own aspect, covering the stage: the labels stay on the house */}
+      <div className="heroi-caixa" style={{ '--asp': asp }}>
+        <img src={src} alt={`${IMOVEL.nome} ao pôr do sol, vista do alto`} fetchPriority="high"
+          onLoad={(e) => setAsp(e.target.naturalWidth / e.target.naturalHeight)}
+          onError={() => setK((i) => Math.min(i + 1, FOTOS.length - 1))} />
+        {!abertura && ETIQUETAS.map((e, i) => {
+          const [l, t] = ponto(e)
+          return (
+            <div key={e.texto} className="etq" style={{ left: `${l}%`, top: `${t}%`, '--i': i }}>
+              <i className="etq-linha" /><i className="etq-ponto" />
+              <a className="etq-btn" href={`#${e.ir}`}>{e.texto}</a>
+            </div>
+          )
+        })}
+      </div>
+      <div className="heroi-veu" />
+      <div className="heroi-txt">
+        <p className="trilha claro">{IMOVEL.tipo} · {IMOVEL.bairro}</p>
+        <h1>{IMOVEL.nome}</h1>
+        <p className="heroi-num">{IMOVEL.terreno} m² de terreno · {IMOVEL.suites} suítes · {IMOVEL.vagas} vagas</p>
+        <a className="btn btn-claro" href="#plantas/terreo">Explorar plantas <Icon n="seta" size={18} /></a>
+      </div>
+    </>
+  )
+}

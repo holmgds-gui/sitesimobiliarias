@@ -1,155 +1,109 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ChamadaTour, Contato, Ficha, Galeria, Icon, Lightbox, Localizacao, OImovel, Rodape, Simulador } from './Secoes'
-import PlantaInterativa from './PlantaInterativa'
-import { IMOVEL, brl, zap } from './dados'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Detalhes, Icon } from './Secoes'
+import Plantas from './PlantaInterativa'
+import { Abertura, Visao } from './Heroi'
+import { IMOVEL, zap } from './dados'
+import { CALMO } from './midia'
 
-// the 3D (three.js, R3F, drei, postprocessing, Cena, tour) is its own chunk: the landing shows without waiting for it
-const Palco = lazy(() => import('./Palco').catch(() => ({ default: () => null }))) // a failed download must not blank the landing
-const MOBILE = matchMedia('(max-width: 760px)').matches
-const CALMO = matchMedia('(prefers-reduced-motion: reduce)').matches
-const LINKS = [['#imovel', 'O imóvel'], ['#plantas', 'Plantas'], ['#galeria', 'Galeria'], ['#ficha', 'Ficha técnica'], ['#financiamento', 'Financiamento'], ['#contato', 'Contato']]
+// the 3D (three.js, R3F, drei, postprocessing, Cena, tour) is its own chunk: the app shows without waiting for it
+const Palco = lazy(() => import('./Palco').catch(() => ({ default: () => null }))) // a failed download must not blank the app
+const Ambiente = lazy(() => import('./Ambiente'))
 
-function Carregando({ pronto, progress }) {
-  return pronto ? null : (
-    <div className="carregando" role="status"><i style={{ '--p': `${progress}%` }} />Carregando a casa em 3D · {Math.round(progress)}%</div>
-  )
+// T22: a full-screen app in stages, no page scroll. The hash is the router, so the browser's Back works:
+// #visao, #plantas/terreo, #ambiente/sala-de-estar, #tour, #detalhes (a drawer over the stage the visitor was on)
+const PILULAS = [['visao', 'Visão geral'], ['plantas/terreo', 'Plantas'], ['ambiente/sala-de-estar', 'Ambientes'], ['tour', 'Tour 3D'], ['detalhes', 'Detalhes']]
+const VISAO = { nome: 'visao', arg: '' }
+const lerHash = () => {
+  const [nome, arg = ''] = decodeURIComponent(location.hash.slice(1)).split('/')
+  return PILULAS.some(([h]) => h.split('/')[0] === nome) ? { nome, arg } : VISAO
 }
 
-// cover: the drone video (rendered in Blender) moves forward as the visitor scrolls the first screen
-function Filme() {
-  const v = useRef()
-  useEffect(() => {
-    const el = v.current, pista = el.closest('.hero')
-    let alvo = 0, atual = -1, raf
-    const medir = () => { const r = pista.getBoundingClientRect(); alvo = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))) }
-    const quadro = () => {
-      medir() // every frame: scroll events arrive late with touch/momentum scrolling
-      if (Math.abs(alvo - atual) > 0.0005) {
-        atual = atual < 0 ? alvo : atual + (alvo - atual) * 0.14
-        // a new seek before the last one finishes cancels it, and nothing paints until scrolling stops
-        if (el.duration && !el.seeking) el.currentTime = atual * (el.duration - 0.05)
-        pista.style.setProperty('--voo', atual.toFixed(3))
-      }
-      raf = requestAnimationFrame(quadro)
-    }
-    // the host ignores Range requests, so a streamed video can't seek: load it whole into a blob
-    let url
-    fetch(MOBILE ? '/video/drone_celular.mp4' : '/video/drone.mp4').then(r => r.blob()).then(b => {
-      url = URL.createObjectURL(b); el.src = url
-      el.onloadedmetadata = () => { atual = -1 } // re-sync with a scroll that happened while loading
-      el.play().then(() => el.pause()).catch(() => {}) // iOS only seeks a video after it has played once
-    }).catch(() => {})
-    raf = requestAnimationFrame(quadro)
-    return () => { if (url) URL.revokeObjectURL(url); cancelAnimationFrame(raf) }
-  }, [])
-  return <video ref={v} className="filme" poster="/video/inicio.jpg" muted playsInline preload="none" aria-hidden="true" />
+function Carregando({ progress }) {
+  return <div className="carregando" role="status"><i style={{ '--p': `${progress}%` }} />Carregando a casa em 3D · {Math.round(progress)}%</div>
 }
 
 export default function App() {
-  const [explorar, setExplorar] = useState(false)
+  const [rota, setRota] = useState(lerHash)
+  const [tela, setTela] = useState(() => (rota.nome === 'detalhes' ? VISAO : rota)) // the stage on screen (under the drawer)
+  const [saindo, setSaindo] = useState(null) // the stage fading out under the new one
+  const [corte, setCorte] = useState(null) // the cut video to play when entering the plans from the hero
+  const [abertura, setAbertura] = useState(() => !location.hash && !CALMO)
   const [time, setTime] = useState('dia') // the photos are daylight renders
   const [rooms, setRooms] = useState([])
   const [progresso, setProgresso] = useState(0)
   const [carregar, setCarregar] = useState(false) // mount the 3D chunk
-  const [pedido, setPedido] = useState(null) // last "open the tour" click, carried out by Palco once its camera exists
-  const [lightbox, setLightbox] = useState(null)
-  const [menu, setMenu] = useState(false)
-  const [rolou, setRolou] = useState(false)
-  const [toast, setToast] = useState('')
+  const [pedido, setPedido] = useState(null) // "open the tour" request, carried out by Palco once its camera exists
+  const telaRef = useRef(tela), noApp = useRef({}), pedidoProx = useRef(null)
 
-  const abrir = (como = 'tour', r = null) => { setMenu(false); setLightbox(null); setExplorar(true); setCarregar(true); setPedido({ como, r }) }
-  const flash = (t) => { setToast(t); setTimeout(() => setToast(''), 2500) }
-  const compartilhar = async () => {
-    const url = location.href.split('#')[0]
-    try {
-      if (navigator.share) await navigator.share({ title: IMOVEL.nome, text: IMOVEL.resumo, url })
-      else { await navigator.clipboard.writeText(url); flash('Link copiado') }
-    } catch { /* the visitor closed the share sheet */ }
-  }
-
-  useEffect(() => { document.documentElement.classList.toggle('travado', explorar) }, [explorar])
   useEffect(() => {
-    const onScroll = () => setRolou(scrollY > 40)
-    addEventListener('scroll', onScroll, { passive: true })
-    return () => removeEventListener('scroll', onScroll)
+    const mudou = () => {
+      const r = lerHash(), antes = telaRef.current
+      setRota(r); setAbertura(false)
+      noApp.current[r.nome] = true // entered from inside the app: leaving can go Back
+      if (r.nome === 'detalhes') return
+      setCorte(r.nome === 'plantas' && antes.nome === 'visao' && !CALMO ? (r.arg === 'superior' ? 'corte_superior' : 'corte') : null)
+      if (r.nome !== antes.nome) setSaindo(antes)
+      telaRef.current = r; setTela(r)
+    }
+    addEventListener('hashchange', mudou)
+    return () => removeEventListener('hashchange', mudou)
   }, [])
-  // start loading the 3D after initial load settles (7s idle), when nearing #tour, or on click
+  useEffect(() => { if (saindo) { const t = setTimeout(() => setSaindo(null), 650); return () => clearTimeout(t) } }, [saindo])
+  // leave a stage the visitor may have deep-linked into: Back if it was opened in the app, else replace with a fallback
+  const sair = (nome, para) => (noApp.current[nome] ? history.back() : location.replace(`#${para}`))
+  const fecharDetalhes = useCallback(() => sair('detalhes', tela.nome === 'visao' ? 'visao' : `${tela.nome}/${tela.arg}`), [tela])
+
+  // 3D: load after the first screen settles (7 s idle) or when the tour opens
   useEffect(() => {
     let idleId
     const ir = () => setCarregar(true)
     const id = setTimeout(() => { idleId = window.requestIdleCallback ? requestIdleCallback(ir) : ir() }, 7000)
-    const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && ir(), { rootMargin: '100% 0px' })
-    const sec = document.getElementById('tour')
-    if (sec) io.observe(sec)
-    return () => { clearTimeout(id); if (idleId && window.cancelIdleCallback) cancelIdleCallback(idleId); io.disconnect() }
+    return () => { clearTimeout(id); if (idleId && window.cancelIdleCallback) cancelIdleCallback(idleId) }
   }, [])
-
+  useEffect(() => {
+    if (tela.nome !== 'tour') return
+    setCarregar(true); setPedido(pedidoProx.current || { como: 'tour' }); pedidoProx.current = null
+  }, [tela])
+  const abrir3D = (nome) => { pedidoProx.current = { como: 'livre', nome }; location.hash = 'tour' }
   const pronto = rooms.length > 0
+  const ativa = rota.nome
+
+  const conteudo = (r) => {
+    if (r.nome === 'visao') return <><Visao abertura={abertura} />{abertura && <Abertura onFim={() => setAbertura(false)} />}</>
+    if (r.nome === 'plantas') return <Plantas andar={r.arg || 'terreo'} corte={r === tela ? corte : null} />
+    if (r.nome === 'ambiente') return <Suspense fallback={null}><Ambiente id={r.arg} on3D={abrir3D} /></Suspense>
+    return null // tour: the 3D stage (Palco) fills it
+  }
 
   return (
-    <div className={'app t-' + time + (explorar ? ' explorando' : '')}>
-      <header className={'nav' + (rolou ? ' solida' : '') + (menu ? ' aberta' : '')}>
-        <a className="marca" href="#inicio" onClick={() => setMenu(false)}><b>{IMOVEL.marca[0]}</b><span>{IMOVEL.marca[1]}</span></a>
-        <nav className="links" aria-label="Principal">
-          <button onClick={() => abrir('tour')}>Tour 3D</button>
-          {LINKS.map(([h, l]) => <a key={h} href={h} onClick={() => setMenu(false)}>{l}</a>)}
+    <div className={'app t-' + time}>
+      <header className="barra">
+        <a className="marca" href="#visao" aria-label={`${IMOVEL.marca[0]}: visão geral`}>{IMOVEL.marca[0]}</a>
+        <nav className="pilulas" aria-label="Etapas">
+          {PILULAS.map(([h, l]) => (
+            <a key={h} href={`#${h}`} className={ativa === h.split('/')[0] ? 'on' : ''} aria-current={ativa === h.split('/')[0] ? 'page' : undefined}>{l}</a>
+          ))}
         </nav>
-        <div className="nav-acoes">
-          <button className="icone" onClick={compartilhar} aria-label="Compartilhar"><Icon n="share" size={18} /></button>
-          <a className="cta pequeno" href={zap('uma visita')} target="_blank" rel="noreferrer">Agendar visita</a>
-          <button className="burger" onClick={() => setMenu(!menu)} aria-label="Menu" aria-expanded={menu}><i /><i /></button>
-        </div>
+        <a className="btn btn-escuro agendar" href={zap('uma visita')} target="_blank" rel="noreferrer" aria-label="Agendar visita pelo WhatsApp">
+          <Icon n="zap" size={18} /><span>Agendar visita</span>
+        </a>
       </header>
 
-      <section id="inicio" className={'hero' + (CALMO ? ' calmo' : '')}>
-       <div className="hero-cena">
-        <div className="poster" style={{ backgroundImage: 'url(/galeria/capa.jpg)' }} />
-        {!CALMO && <Filme />}
-        <div className="hero-veu" />
-        <div className="hero-txt">
-          <span className="eyebrow claro">{IMOVEL.status} · {IMOVEL.bairro}</span>
-          <h1>{IMOVEL.nome}</h1>
-          <p>{IMOVEL.resumo}</p>
-          <ul className="fatos">
-            <li><Icon n="cama" size={18} />{IMOVEL.suites} suítes</li>
-            <li><Icon n="carro" size={18} />{IMOVEL.vagas} vagas</li>
-            <li><Icon n="lote" size={18} />{IMOVEL.terreno} m² de terreno</li>
-            <li><Icon n="piscina" size={18} />Piscina</li>
-          </ul>
-          <div className="preco"><span>Valor</span><b>{brl(IMOVEL.preco)}</b><small>exemplo</small></div>
-          <div className="acoes">
-            <button className="cta grande" onClick={() => abrir('tour')}><Icon n="cubo" size={20} /> Fazer o tour 3D guiado</button>
-            <button className="ghost-claro" onClick={() => abrir('livre')}>Explorar livremente</button>
-          </div>
-          <Carregando pronto={pronto} progress={progresso} />
-        </div>
-        <a className="rolar" href="#imovel">Role para conhecer<i /></a>
-       </div>
-      </section>
-
-      <main>
-        <OImovel rooms={rooms} />
-        <ChamadaTour onTour={() => abrir('tour')} onLivre={() => abrir('livre')} />
-        <PlantaInterativa onGaleria={() => setLightbox(0)} on3D={(nome) => abrir('livre', rooms.find((r) => r.userData.nome === nome))} />
-        <Galeria onOpen={setLightbox} />
-        <Ficha />
-        <Simulador />
-        <Localizacao />
-        <Contato />
+      <main className="etapas">
+        {[saindo, tela].filter(Boolean).map((r) => (
+          <section key={r.nome} className={`etapa e-${r.nome}` + (r === tela ? ' entra' : ' sai')} aria-hidden={r === tela ? undefined : true}>
+            {conteudo(r)}
+          </section>
+        ))}
       </main>
-      <Rodape />
 
-      <a className="zap-flutua" href={zap('o imóvel')} target="_blank" rel="noreferrer" aria-label="Falar no WhatsApp"><Icon n="zap" size={26} /></a>
+      {rota.nome === 'detalhes' && <Detalhes onFechar={fecharDetalhes} />}
 
-
-      {/* outside the sticky hero: a sticky ancestor would trap it under later sections */}
-      <Suspense fallback={<div className={'palco' + (explorar ? ' cheio' : '')} />}>
-        {carregar && <Palco explorar={explorar} setExplorar={setExplorar} time={time} setTime={setTime} rooms={rooms} setRooms={setRooms} setProgresso={setProgresso} pedido={pedido} />}
+      <Suspense fallback={null}>
+        {carregar && <Palco explorar={tela.nome === 'tour'} setExplorar={(v) => !v && sair('tour', 'visao')} time={time} setTime={setTime}
+          rooms={rooms} setRooms={setRooms} setProgresso={setProgresso} pedido={pedido} />}
       </Suspense>
-      {explorar && !pronto && <div className="exp"><div className="painel exp-carregando"><Carregando pronto={pronto} progress={progresso} /></div></div>}
-
-      {lightbox !== null && <Lightbox start={lightbox} onClose={() => setLightbox(null)} />}
-      {toast && <div className="toast" role="status">{toast}</div>}
+      {tela.nome === 'tour' && !pronto && <div className="exp"><div className="painel exp-carregando"><Carregando progress={progresso} /></div></div>}
     </div>
   )
 }

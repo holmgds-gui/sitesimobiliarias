@@ -79,7 +79,72 @@ def sol(fator=1.1, cor=(1.0, 0.62, 0.38)):
     s = bpy.data.objects.get('Sol')
     if s: s.data.energy *= fator; s.data.color = cor
 
+def cidade(raio=950, semente=23):
+    """Fill the surroundings up to ~raio m with linked copies (collection instances) of the modelled neighbour block,
+    never the Aurora house or its lot: copies mirrored along the street at random, with varied heights and roof tones,
+    plus cross streets between the rows of blocks. Instances share the meshes, so memory barely grows."""
+    import random; rnd = random.Random(semente)
+    LOTE = (-1, -1, 27, 16)   # the Aurora lot (blender x0, y0, x1, y1): its trees and shrubs stay out of the copies
+    PX, PY, CY = 100.0, 175.0, 7.5   # block period along x and y (the street runs along y, x 32.5-41.5); mirror line y
+    bloco = bpy.data.collections.new('T23_quarteirao')
+    for o in bpy.data.objects:
+        n = o.name
+        if o.type not in ('MESH', 'CURVE') or o.hide_render: continue
+        if n.startswith('Entorno_grama'): continue   # the ground stays chao_longe / the original block's own
+        if not n.startswith(('Entorno_', 'T13_', 'arvore_', 'arbusto_')) or n.startswith('arbusto_casa'): continue
+        p = o.matrix_world.translation
+        if n.startswith(('arvore_', 'arbusto_', 'T13_arbusto')) and LOTE[0] <= p.x <= LOTE[2] and LOTE[1] <= p.y <= LOTE[3]: continue
+        bloco.objects.link(o)
+    # per-copy roof/wall tone: the instancer's custom properties (0 on the original objects, which keep their look)
+    for m in ('viz_a', 'viz_b', 'viz_grafite'):
+        mt = bpy.data.materials.get(m)
+        if not mt: continue
+        nt = mt.node_tree; p = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+        at = nt.nodes.new('ShaderNodeAttribute'); at.attribute_type = 'INSTANCER'; at.attribute_name = 't23_tom'
+        hs = nt.nodes.new('ShaderNodeHueSaturation'); mh = nt.nodes.new('ShaderNodeMath'); mv = nt.nodes.new('ShaderNodeMath')
+        mh.operation = 'MULTIPLY_ADD'; mh.inputs[1].default_value, mh.inputs[2].default_value = 0.06, 0.5    # hue 0.5 +- 0.03
+        mv.operation = 'MULTIPLY_ADD'; mv.inputs[1].default_value, mv.inputs[2].default_value = 0.6, 1.0     # value 1 +- 0.3
+        nt.links.new(at.outputs['Fac'], mh.inputs[0]); nt.links.new(at.outputs['Fac'], mv.inputs[0])
+        nt.links.new(mh.outputs[0], hs.inputs['Hue']); nt.links.new(mv.outputs[0], hs.inputs['Value'])
+        if p.inputs['Base Color'].is_linked: nt.links.new(p.inputs['Base Color'].links[0].from_socket, hs.inputs['Color'])
+        else: hs.inputs['Color'].default_value = p.inputs['Base Color'].default_value
+        nt.links.new(hs.outputs['Color'], p.inputs['Base Color'])
+    raiz = bpy.context.scene.collection; n = 0
+    ni, nj = int(raio // PX), int(raio // PY)
+    for i in range(-ni, ni + 1):
+        for j in range(-nj, nj + 1):
+            if i == 0 and j == 0: continue
+            e = bpy.data.objects.new(f'T23_q_{i}_{j}', None); e.instance_type = 'COLLECTION'; e.instance_collection = bloco
+            inv = rnd.random() < 0.5
+            e.location = (i * PX, j * PY + (2 * CY if inv else 0), 0)
+            e.scale = (1, -1 if inv else 1, rnd.uniform(0.85, 1.3))
+            e['t23_tom'] = rnd.uniform(-0.5, 0.5)
+            raiz.objects.link(e); n += 1
+    # cross streets in the gaps between block rows (houses span y -73..88, so the gap is centred on y = 95 + k*175)
+    asf = bpy.data.materials['asfalto']
+    import bmesh
+    me = bpy.data.meshes.new('T23_ruas'); bm = bmesh.new()
+    for j in range(-nj - 1, nj + 1):
+        y = 95 + j * PY
+        v = [bm.verts.new(c) for c in ((-ni * PX - 50, y - 4.5, 0.02), (ni * PX + 90, y - 4.5, 0.02), (ni * PX + 90, y + 4.5, 0.02), (-ni * PX - 50, y + 4.5, 0.02))]
+        bm.faces.new(v)
+    bm.to_mesh(me); bm.free(); me.materials.append(asf)
+    ruas = bpy.data.objects.new('T23_ruas', me); raiz.objects.link(ruas)
+    print('T23 cidade:', n, 'copias do quarteirao com', len(bloco.objects), 'objetos', flush=True)
+
+def grama_igual():
+    """The far grass (chao_longe) takes the same texture settings as the block's grass, so no lighter rectangle."""
+    a, b = bpy.data.materials['grama'].node_tree, bpy.data.materials['grama_longe'].node_tree
+    for n in a.nodes:
+        m = b.nodes.get(n.name)
+        if not m or m.type != n.type or n.type in ('OUTPUT_MATERIAL',): continue
+        for i, j in zip(n.inputs, m.inputs):
+            if not i.is_linked and not j.is_linked and hasattr(i, 'default_value'):
+                try: j.default_value = i.default_value
+                except (TypeError, AttributeError): pass
+
 def aplicar(cam_data):
+    grama_igual(); cidade()
     neb = horizonte(sat=1.75, val=1.3, hue=0.485); sol(); hsv = ceu(1.75, 1.3, 0.485)
     nevoa(neb)   # the T19 aerial haze takes the horizon's color, so near and far haze agree
     cam_data.clip_end = 30000

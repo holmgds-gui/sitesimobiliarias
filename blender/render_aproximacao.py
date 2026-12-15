@@ -1,4 +1,4 @@
-# T23 approach: from an almost satellite view (~400 m up, looking straight down at the house) the camera descends and
+# T23 approach: from an almost satellite view (~300 m up, looking straight down at the house) the camera descends and
 # tilts until it is the "heroi" camera of cameras.json; the last frame matches public/video/heroi.jpg (heroi_celular.jpg
 # for the upright phone version, which uses the camera's "retrato" fov). Same look as the hero (blender/t23/visual.py).
 #   blender -b sobrado.blend -P render_aproximacao.py -- previa                 -> 6 frames of each version, 64 samples
@@ -11,10 +11,10 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['previa']
 modo = args[0]
 N = 150  # 5 s at 30 fps
-ALTURA = 400.0
+ALTURA = 300.0
 SAIDA = os.path.join(AQUI, '..', 'site-sobrado', 'public', 'video')
 VERSOES = {'h': ('video_quadros_aprox', (1280, 720), 'aproximacao.mp4'), 'v': ('video_quadros_aprox_v', (720, 1280), 'aproximacao_celular.mp4')}
-PREVIA = (1, 30, 60, 90, 120, 150)
+PREVIA = (1, 30, 60, 150)
 
 def suave(a, b, t):  # smoothstep of t between a and b
     k = min(1, max(0, (t - a) / (b - a))); return k * k * (3 - 2 * k)

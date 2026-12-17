@@ -75,6 +75,8 @@ async def main():
                     elif d.get('method') == 'Page.screencastFrame':
                         p = d['params']; quadros.append((p['metadata']['timestamp'], p['data']))
                         asyncio.ensure_future(ws.send_json({'id': 0, 'method': 'Page.screencastFrameAck', 'params': {'sessionId': p['sessionId']}}))
+                    elif d.get('method') == 'Runtime.consoleAPICalled' and d['params']['type'] in ('error', 'warning'):  # e.g. React's "Maximum update depth"
+                        print('console.' + d['params']['type'], ' '.join(str(a.get('value', a.get('description', '')))[:200] for a in d['params']['args']))
             tarefa = asyncio.ensure_future(ouvir())
             await cdp('Page.enable'); await cdp('Runtime.enable')
             await cdp('Emulation.setDeviceMetricsOverride', width=W, height=H, deviceScaleFactor=ESCALA, mobile=True)

@@ -221,3 +221,4 @@ Tarefas enviadas pelo A direto aos agentes, pelo Orca. Cada agente roda na próp
 - T21 — Transição de corte da casa (vídeo scrub antes da planta). Dono: B (Claude), branch `tarefa/T21-corte`. status: done (13/12, merge e deploy por A).
 - T22 — Site no estilo do reel: app de tela cheia em etapas. Dono: C (Claude), branch `tarefa/T22-estilo-reel`. status: done (17/12, merge e deploy por A; ver `handoff/T22.md`).
 - T23 — Mídias do app: herói, aproximação aérea, corte do superior. Dono: B (Claude), branch `tarefa/T23-midias-app`. status: done (17/12, merge e deploy por A; ver `handoff/T23.md`).
+- T24 — Conferir/corrigir o `drone_celular.mp4` (mesmo bug de recorte central do corte, ver `handoff/T23.md`). Dono: AG (Antigravity), branch `tarefa/T24-drone-celular`. status: todo

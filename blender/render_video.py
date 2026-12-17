@@ -38,7 +38,7 @@ else:
         s.frame_start, s.frame_end = 1, len(quadros)
         ed = s.sequence_editor_create()
         strips = ed.strips if hasattr(ed, 'strips') else ed.sequences
-        st = strips.new_image('q', os.path.join(QUADROS, quadros[0]), 1, 1)
+        st = strips.new_image('q', os.path.join(QUADROS, quadros[0]), 1, 1, fit_method='FIT')  # reduz para caber (celular 854x480), sem recortar
         for f in quadros[1:]: st.elements.append(f)
         st.frame_final_duration = len(quadros)
         try: st.transform.filter = 'BILINEAR'

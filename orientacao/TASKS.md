@@ -220,4 +220,4 @@ Tarefas enviadas pelo A direto aos agentes, pelo Orca. Cada agente roda na próp
 - T20 — Mídias com o visual da T19 (piscina, reflexo da sala, plantas, vídeo da capa). Dono: B (Claude), branch `tarefa/T20-midias`. status: done (13/12, merge e deploy por A).
 - T21 — Transição de corte da casa (vídeo scrub antes da planta). Dono: B (Claude), branch `tarefa/T21-corte`. status: done (13/12, merge e deploy por A).
 - T22 — Site no estilo do reel: app de tela cheia em etapas. Dono: C (Claude), branch `tarefa/T22-estilo-reel`. status: doing (14/12, ver `T22-estilo-app-do-reel.md`).
-- T23 — Mídias do app: herói, aproximação aérea, corte do superior. Dono: B (Claude), branch `tarefa/T23-midias-app`. status: doing (14/12, ver `T23-midias-do-app.md`).
+- T23 — Mídias do app: herói, aproximação aérea, corte do superior. Dono: B (Claude), branch `tarefa/T23-midias-app`. status: review (17/12, handoff em `handoff/T23.md`; MP4 fora do git).

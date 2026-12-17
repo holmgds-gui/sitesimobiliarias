@@ -105,7 +105,7 @@ else:  # codificar: H.264, a keyframe every 2 frames so the site can scrub it wi
         s.render.fps = 30; s.frame_start, s.frame_end = 1, len(quadros)
         s.view_settings.view_transform = 'Standard'   # the PNGs are already tone-mapped
         ed = s.sequence_editor_create(); strips = ed.strips if hasattr(ed, 'strips') else ed.sequences
-        st = strips.new_image('q', os.path.join(pasta, quadros[0]), 1, 1)
+        st = strips.new_image('q', os.path.join(pasta, quadros[0]), 1, 1, fit_method='FIT')   # scale, not crop, for the smaller phone size
         for f in quadros[1:]: st.elements.append(f)
         st.frame_final_duration = len(quadros)
         if hasattr(s.render.image_settings, 'media_type'): s.render.image_settings.media_type = 'VIDEO'

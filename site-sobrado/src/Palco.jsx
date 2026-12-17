@@ -7,7 +7,7 @@ import * as THREE from 'three'
 import { carregarMapa, rota, visivel } from './caminho'
 import { pose, trilha } from './tour'
 import { Ceu, House, Pins, Sun } from './Cena'
-import { Icon } from './Secoes'
+import { Carregando, Icon } from './Secoes'
 import { CAMS, camDe, DESC, ENTRADAS, FOTO_VISTA, checarRetratos, fotoUrl, fovRetrato, MODES, SEM_INTERIOR, TIMES, TOUR, VIEWS, VIEW_LABELS, idDe, m2, zap } from './dados'
 
 const A = CameraControlsImpl.ACTION
@@ -42,7 +42,7 @@ function PreCeu() {
 
 // the 3D part of the page (canvas, camera, tour and its overlay), loaded on demand by App.jsx: three.js and friends stay
 // out of the first download. App owns the state the landing also shows (explorar, time, rooms) and asks to open via `pedido`
-export default function Palco({ explorar, setExplorar, time, setTime, rooms, setRooms, setProgresso, pedido }) {
+export default function Palco({ explorar, setExplorar, time, setTime, rooms, setRooms, pedido }) {
   const cam = useRef()
   const voo = useRef(0)
   const aberto = useRef(false)
@@ -282,8 +282,9 @@ export default function Palco({ explorar, setExplorar, time, setTime, rooms, set
     if (!pedido || pedido === feito.current || !camPronta || (pedido.nome && !rooms.length)) return
     feito.current = pedido; abrir(pedido.como, rooms.find((r) => r.userData.nome === pedido.nome))
   }, [pedido, camPronta, rooms])
+  // the progress stays here: copying it into App's state from an effect chained one App render per loaded file, and a
+  // burst of loads tripped React's "Maximum update depth exceeded" (50 effect-scheduled updates in a row)
   const { progress } = useProgress()
-  useEffect(() => setProgresso(progress), [progress])
 
   // who may move the camera: nobody on the landing page, the visitor in free mode or inside a room
   useEffect(() => {
@@ -447,6 +448,7 @@ export default function Palco({ explorar, setExplorar, time, setTime, rooms, set
         <img className={'foto-3d' + (foto && time === (CAMS[foto].hora || 'dia') ? ' on' : '')} src={fotoSrc || undefined} alt="" aria-hidden="true" />
       </div>
 
+      {explorar && !pronto && <Carregando progress={progress} />}
       {explorar && (
         <div className="exp">
           {nav === 'livre' && foto && time === (CAMS[foto].hora || 'dia') && <div className="chip-foto" role="status">Imagem realista · arraste para voltar ao 3D</div>}

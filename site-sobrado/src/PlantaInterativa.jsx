@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AREA_EXTERNA, CAMS, COMODOS, IMOVEL, PLANTAS, idDe, m2, zap } from './dados'
-import { carregarVideo } from './midia'
+import { RETRATO, carregarVideo } from './midia'
 import { Icon } from './Secoes'
 
 // where a point of the model (three.js coords) lands on a 16:9 render of camera `cam` (eye, alvo, vertical fov), in %
@@ -25,31 +25,41 @@ export const slugAndar = (andar) => (andar === 'Superior' ? 'superior' : 'terreo
 // T21/T22: coming from the hero, the house "opens" (corte.mp4: roof and upper floor rise and fade, the camera lands on the
 // plan camera). It plays full screen from the hero's own frame; its last frame is the plan photo, which then shrinks into the
 // navy card. Not downloaded in time, or missing (corte_superior.mp4 until T23): the stage just crossfades.
-function Corte({ nome, alvo, onEncaixe, onFim }) {
+// `dentro` (phone in portrait): the stage crossfades in and the 16:9 video plays inside the plan card, then fades out;
+// a portrait hero cut straight to a cropped 16:9 video would jump
+function Corte({ nome, alvo, dentro, onEncaixe, onFim }) {
   const v = useRef()
   const [caixa, setCaixa] = useState(null)
   useEffect(() => {
     const el = v.current, palco = el.parentElement
     let vivo = true
     const fim = () => vivo && onFim()
-    const w = palco.clientWidth, h = palco.clientHeight, W = Math.max(w, (h * 16) / 9), H = (W * 9) / 16
-    setCaixa({ left: (w - W) / 2, top: (h - H) / 2, width: W, height: H }) // covers the stage like the hero photo
+    if (!dentro) {
+      const w = palco.clientWidth, h = palco.clientHeight, W = Math.max(w, (h * 16) / 9), H = (W * 9) / 16
+      setCaixa({ left: (w - W) / 2, top: (h - H) / 2, width: W, height: H, clipPath: 'inset(0px 0px 0px 0px round 0px)' }) // covers the stage like the hero photo
+    }
     const desiste = setTimeout(fim, 1500)
     carregarVideo(nome).then((url) => {
       if (!vivo) return
       el.src = url
       el.onplaying = () => clearTimeout(desiste)
       el.onended = () => {
-        const a = alvo.current.getBoundingClientRect(), p = palco.getBoundingClientRect()
-        setCaixa({ left: a.left - p.left, top: a.top - p.top, width: a.width, height: a.height, encaixe: true })
         onEncaixe()
+        if (dentro) { setCaixa({ some: true }); setTimeout(fim, 450); return }
+        // shrink onto the plan image; on a PC the card crops that image, so the video is clipped to the card as it lands
+        const img = alvo.current, cartao = img.closest('.planta-cartao')
+        const a = img.getBoundingClientRect(), p = palco.getBoundingClientRect(), c = cartao.getBoundingClientRect()
+        const d = (x) => `${Math.max(0, x)}px`, raio = getComputedStyle(a.width > c.width ? cartao : img).borderTopLeftRadius
+        setCaixa({ left: a.left - p.left, top: a.top - p.top, width: a.width, height: a.height, encaixe: true,
+          clipPath: `inset(${d(c.top - a.top)} ${d(a.right - c.right)} ${d(a.bottom - c.bottom)} ${d(c.left - a.left)} round ${raio})` })
         setTimeout(fim, 650)
       }
       el.play().catch(fim)
     }, fim)
     return () => { vivo = false; clearTimeout(desiste) }
   }, [])
-  return <video ref={v} className={'corte-tela' + (caixa?.encaixe ? ' encaixe' : '')} style={caixa || undefined}
+  const { encaixe, some, ...estilo } = caixa || {}
+  return <video ref={v} className={'corte-tela' + (dentro ? ' dentro' : '') + (encaixe ? ' encaixe' : '') + (some ? ' some' : '')} style={estilo}
     poster="/video/corte.jpg" muted playsInline aria-hidden="true" />
 }
 
@@ -61,6 +71,7 @@ export default function Plantas({ andar, corte }) {
   const [fase, setFase] = useState(corte ? 'video' : 'pronto') // video → encaixe (shrinking into the card) → pronto
   const [folha, setFolha] = useState(false) // phone: bottom sheet expanded
   const img = useRef()
+  const corteEl = fase !== 'pronto' && <Corte nome={corte} alvo={img} dentro={RETRATO} onEncaixe={() => setFase('encaixe')} onFim={() => setFase('pronto')} />
   const internos = todos.filter((c) => !AREA_EXTERNA.includes(c.nome))
   const area = internos.reduce((s, c) => s + c.area, 0)
   const suites = todos.filter((c) => c.nome.startsWith('Suíte')).length
@@ -68,7 +79,7 @@ export default function Plantas({ andar, corte }) {
   const luz = (c) => ({ onMouseEnter: () => setFoco(c.nome), onMouseLeave: () => setFoco(null), onFocus: () => setFoco(c.nome), onBlur: () => setFoco(null) })
 
   return (
-    <div className={`plantas fase-${fase}`}>
+    <div className={`plantas fase-${fase}` + (RETRATO ? ' corte-dentro' : '')}>
       <aside className={'vidro plantas-info folha' + (folha ? ' aberta' : '')}>
         <button className="puxador" onClick={() => setFolha(!folha)} aria-expanded={folha} aria-label={folha ? 'Recolher dados do andar' : 'Ver dados do andar'}><i /></button>
         <p className="trilha">{IMOVEL.nome} · <b>{IMOVEL.status}</b></p>
@@ -100,6 +111,7 @@ export default function Plantas({ andar, corte }) {
                 <span>{c.nome}</span>
               </a>
             ))}
+            {RETRATO && corteEl}
           </figure>
         </div>
         <p className="planta-dica">Toque num ponto para ver o ambiente</p>
@@ -116,7 +128,7 @@ export default function Plantas({ andar, corte }) {
         })}
       </ul>
 
-      {fase !== 'pronto' && <Corte nome={corte} alvo={img} onEncaixe={() => setFase('encaixe')} onFim={() => setFase('pronto')} />}
+      {!RETRATO && corteEl}
     </div>
   )
 }

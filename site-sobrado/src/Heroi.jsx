@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CAMS, ETIQUETAS, IMOVEL, camDe } from './dados'
 import { CALMO, RETRATO, carregarVideo } from './midia'
 import { projetar } from './PlantaInterativa'
@@ -53,6 +53,13 @@ export function Visao({ abertura }) {
   const [tela, setTela] = useState([innerWidth, innerHeight])
   useEffect(() => { const f = () => setTela([innerWidth, innerHeight]); addEventListener('resize', f); return () => removeEventListener('resize', f) }, [])
   const W = Math.max(tela[0], (tela[1] - 60) * asp), naTela = (l) => (l / 100) * W - (W - tela[0]) / 2
+  // and never over the title: a label whose point falls below the top of the text block is dropped (stage px)
+  const caixa = useRef(), txt = useRef()
+  const [geo, setGeo] = useState(null)
+  useLayoutEffect(() => {
+    const c = caixa.current
+    setGeo({ topo: (c.parentElement.clientHeight - c.offsetHeight) / 2, alto: c.offsetHeight, limite: txt.current.offsetTop - 16 })
+  }, [tela, asp])
 
   useEffect(() => { // while the visitor looks at the hero, fetch the cut videos so "Plantas" starts at once
     if (abertura || CALMO) return
@@ -63,13 +70,13 @@ export function Visao({ abertura }) {
   return (
     <>
       {/* photo and labels share one box with the photo's own aspect, covering the stage: the labels stay on the house */}
-      <div className="heroi-caixa" style={{ '--asp': asp }}>
+      <div ref={caixa} className="heroi-caixa" style={{ '--asp': asp }}>
         <img src={src} alt={`${IMOVEL.nome} ao pôr do sol, vista do alto`} fetchPriority={abertura ? 'low' : 'high'}
           onLoad={(e) => setAsp(e.target.naturalWidth / e.target.naturalHeight)}
           onError={() => setK((i) => Math.min(i + 1, FOTOS.length - 1))} />
         {!abertura && ETIQUETAS.map((e, i) => {
           const [l, t] = ponto(e), x = naTela(l)
-          if (x < 12 || x > tela[0] - 12) return null
+          if (x < 12 || x > tela[0] - 12 || !geo || geo.topo + (t / 100) * geo.alto > geo.limite) return null
           const dx = Math.min(Math.max(x, 100), tela[0] - 100) - x // half a pill from the edges
           return (
             <div key={e.texto} className="etq" style={{ left: `${l}%`, top: `${t}%`, '--i': i, '--dx': `${dx}px` }}>
@@ -80,7 +87,7 @@ export function Visao({ abertura }) {
         })}
       </div>
       <div className="heroi-veu" />
-      <div className="heroi-txt">
+      <div ref={txt} className="heroi-txt">
         <p className="trilha claro">{IMOVEL.tipo} · {IMOVEL.bairro}</p>
         <h1>{IMOVEL.nome}</h1>
         <p className="heroi-num">{IMOVEL.terreno} m² de terreno · {IMOVEL.suites} suítes · {IMOVEL.vagas} vagas</p>

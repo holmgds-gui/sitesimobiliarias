@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { Detalhes, Icon } from './Secoes'
+import { Carregando, Detalhes, Icon } from './Secoes'
 import Plantas from './PlantaInterativa'
 import { Abertura, Visao } from './Heroi'
 import { IMOVEL, zap } from './dados'
@@ -18,10 +18,6 @@ const lerHash = () => {
   return PILULAS.some(([h]) => h.split('/')[0] === nome) ? { nome, arg } : VISAO
 }
 
-function Carregando({ progress }) {
-  return <div className="carregando" role="status"><i style={{ '--p': `${progress}%` }} />Carregando a casa em 3D · {Math.round(progress)}%</div>
-}
-
 export default function App() {
   const [rota, setRota] = useState(lerHash)
   const [tela, setTela] = useState(() => (rota.nome === 'detalhes' ? VISAO : rota)) // the stage on screen (under the drawer)
@@ -30,7 +26,6 @@ export default function App() {
   const [abertura, setAbertura] = useState(() => !location.hash && !CALMO)
   const [time, setTime] = useState('dia') // the photos are daylight renders
   const [rooms, setRooms] = useState([])
-  const [progresso, setProgresso] = useState(0)
   const [carregar, setCarregar] = useState(false) // mount the 3D chunk
   const [pedido, setPedido] = useState(null) // "open the tour" request, carried out by Palco once its camera exists
   const telaRef = useRef(tela), noApp = useRef({}), pedidoProx = useRef(null)
@@ -66,7 +61,6 @@ export default function App() {
     setCarregar(true); setPedido(pedidoProx.current || { como: 'tour' }); pedidoProx.current = null
   }, [tela])
   const abrir3D = (nome) => { pedidoProx.current = { como: 'livre', nome }; location.hash = 'tour' }
-  const pronto = rooms.length > 0
   const ativa = rota.nome
   // phones: the pills scroll sideways, keep the active one in view
   useEffect(() => { document.querySelector('.pilulas .on')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: CALMO ? 'auto' : 'smooth' }) }, [ativa])
@@ -103,11 +97,11 @@ export default function App() {
 
       {rota.nome === 'detalhes' && <Detalhes onFechar={fecharDetalhes} />}
 
-      <Suspense fallback={null}>
+      {/* while the 3D chunk downloads; then Palco shows its own progress */}
+      <Suspense fallback={tela.nome === 'tour' && <Carregando progress={0} />}>
         {carregar && <Palco explorar={tela.nome === 'tour'} setExplorar={(v) => !v && sair('tour', 'visao')} time={time} setTime={setTime}
-          rooms={rooms} setRooms={setRooms} setProgresso={setProgresso} pedido={pedido} />}
+          rooms={rooms} setRooms={setRooms} pedido={pedido} />}
       </Suspense>
-      {tela.nome === 'tour' && !pronto && <div className="exp"><div className="painel exp-carregando"><Carregando progress={progresso} /></div></div>}
     </div>
   )
 }

@@ -212,3 +212,8 @@ export function Detalhes({ onFechar }) {
     </div>
   )
 }
+
+// the 3D download, over the tour stage (App while the chunk loads, then Palco with the real progress)
+export function Carregando({ progress }) {
+  return <div className="exp"><div className="painel exp-carregando"><div className="carregando" role="status"><i style={{ '--p': `${progress}%` }} />Carregando a casa em 3D · {Math.round(progress)}%</div></div></div>
+}

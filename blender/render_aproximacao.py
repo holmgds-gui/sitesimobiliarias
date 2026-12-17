@@ -2,8 +2,9 @@
 # tilts until it is the "heroi" camera of cameras.json; the last frame matches public/video/heroi.jpg (heroi_celular.jpg
 # for the upright phone version, which uses the camera's "retrato" fov). Same look as the hero (blender/t23/visual.py).
 #   blender -b sobrado.blend -P render_aproximacao.py -- previa                 -> 6 frames of each version, 64 samples
-#   blender -b sobrado.blend -P render_aproximacao.py -- quadros h|v            -> every frame, PNG (resumes where it stopped)
-#   blender -b -P render_aproximacao.py -- codificar [LOW|MEDIUM|VERYLOW]        -> site-sobrado/public/video/aproximacao*.mp4
+#   blender -b sobrado.blend -P render_aproximacao.py -- quadros h|v [--economico] -> every frame, PNG (resumes where it stopped)
+#   blender -b -P render_aproximacao.py -- codificar [h] [v]                       -> site-sobrado/public/video/aproximacao*.mp4
+#     h / v: quality per version, LOW|MEDIUM|VERYLOW|LOWEST or a fixed bitrate in kbps (e.g. codificar VERYLOW 2900)
 import bpy, math, os, sys
 from mathutils import Vector
 
@@ -39,12 +40,17 @@ if modo in ('previa', 'quadros'):
     g['andares']('casa'); g['hora']('dia'); visual.aplicar(cd)
     s.view_settings.exposure += H.get('exposicao', 0)
     s.cycles.samples = 64 if modo == 'previa' else 48; s.cycles.denoising_use_gpu = True
+    if '--economico' in args: s.cycles.texture_limit_render = '2048'   # RAM: the textures are most of it
     s.cycles.transparent_max_bounces = max(s.cycles.transparent_max_bounces, 24)
     # the T19 aerial haze and the far-grass fade are tuned for a camera ~35 m away: scale them with the distance,
     # so from 400 m the neighbourhood reads clearly instead of drowning in haze
     ms = s.world.mist_settings; m0 = (ms.start, ms.depth)
     lm = bpy.data.materials['grama_longe'].node_tree.nodes['LONGE_map']; l0 = (lm.inputs['From Min'].default_value, lm.inputs['From Max'].default_value)
     tex = visual.ent(bpy.data.materials['grama_longe'].node_tree.nodes['T23_textura'], 'Factor')   # far grass: textured from high up, flat (as in heroi.jpg) near the end
+    # --economico: the high-poly interior decor (books, plants, pots...) stays out while the camera is far (it only shows
+    # through the windows near the end); back from frame 121 on, so the last frame still matches the hero photo
+    deco = [o for o in bpy.data.collections['Detalhes_render'].all_objects if '--economico' in args and o.type == 'MESH' and not o.hide_render
+            and not o.name.startswith(('grama', 'arbusto', 'chao', 'T19_')) and len(o.data.polygons) > 500]
     eye1, alvo = t2b(H['eye']), t2b(H['alvo'])
     cam.rotation_mode = 'QUATERNION'; cd.dof.use_dof = True
     for v in qual:
@@ -61,6 +67,7 @@ if modo in ('previa', 'quadros'):
             lm.inputs['From Min'].default_value, lm.inputs['From Max'].default_value = l0[0] * k, l0[1] * k
             tex.default_value = min(1.0, max(0.0, (k - 1.5) / 3)); tex.keyframe_insert('default_value', frame=f)
             for p in ('location', 'rotation_quaternion'): cam.keyframe_insert(p, frame=f)
+            for o in deco: o.hide_render = f <= 120; o.keyframe_insert('hide_render', frame=f)
             cd.dof.keyframe_insert('focus_distance', frame=f)
             ms.keyframe_insert('start', frame=f); ms.keyframe_insert('depth', frame=f)
             lm.inputs['From Min'].keyframe_insert('default_value', frame=f); lm.inputs['From Max'].keyframe_insert('default_value', frame=f)
@@ -78,11 +85,11 @@ if modo in ('previa', 'quadros'):
                 s.frame_set(f); s.render.filepath = os.path.join(pasta, f'{f:04d}.png')
                 bpy.ops.render.render(write_still=True); print('APROX', v, f, flush=True)
         else:
-            s.render.use_persistent_data = True
+            s.render.use_persistent_data = '--economico' not in args   # --economico: less RAM, slower
             s.render.filepath = os.path.join(pasta, '####'); bpy.ops.render.render(animation=True)
 else:  # codificar: H.264, a keyframe every 2 frames so the site can scrub it with the scroll
-    crf = args[1] if len(args) > 1 else 'LOW'
-    for v, (pasta, (w, h), nome) in VERSOES.items():
+    for i, (v, (pasta, (w, h), nome)) in enumerate(VERSOES.items()):
+        crf = args[1 + i] if len(args) > 1 + i else args[1] if len(args) > 1 else 'LOW'
         pasta = os.path.join(AQUI, pasta)
         if not os.path.isdir(pasta): continue
         quadros = sorted(f for f in os.listdir(pasta) if f.endswith('.png'))
@@ -95,7 +102,8 @@ else:  # codificar: H.264, a keyframe every 2 frames so the site can scrub it wi
         st.frame_final_duration = len(quadros)
         if hasattr(s.render.image_settings, 'media_type'): s.render.image_settings.media_type = 'VIDEO'
         s.render.image_settings.file_format = 'FFMPEG'
-        ff = s.render.ffmpeg; ff.format = 'MPEG4'; ff.codec = 'H264'; ff.constant_rate_factor = crf   # aproximacao <= 3 MB, celular <= 2 MB
+        ff = s.render.ffmpeg; ff.format = 'MPEG4'; ff.codec = 'H264'; ff.constant_rate_factor = 'NONE' if crf.isdigit() else crf   # aproximacao <= 3 MB, celular <= 2 MB
+        if crf.isdigit(): ff.video_bitrate = ff.minrate = int(crf); ff.maxrate = int(crf) * 3 // 2; ff.buffersize = 2 * int(crf)
         ff.ffmpeg_preset = 'GOOD'; ff.gopsize = 2; ff.max_b_frames = 0; ff.audio_codec = 'NONE'
         s.render.filepath = os.path.join(SAIDA, nome); s.render.use_file_extension = False
         with bpy.context.temp_override(scene=s):

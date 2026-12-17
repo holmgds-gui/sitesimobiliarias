@@ -3,6 +3,7 @@
 #   blender -b sobrado.blend -P render_corte.py -- previa [--amostras 64]        -> 6 frames, 960x540, in blender/video_quadros_corte_previa
 #   blender -b sobrado.blend -P render_corte.py -- quadros                       -> every frame, 1280x720 PNG (resumes where it stopped)
 #   blender -b -P render_corte.py -- codificar                                    -> site-sobrado/public/video/corte*.mp4 + corte.jpg
+# T23: add --superior to any mode for corte_superior*.mp4 (from the 'heroi' camera, only the roof opens, ends on planta-superior)
 # Nothing is saved to the .blend: the fade nodes and the animation exist only in this run.
 import bpy, math, os, sys
 from mathutils import Vector
@@ -10,9 +11,10 @@ from mathutils import Vector
 AQUI = os.path.dirname(os.path.abspath(__file__))
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['previa']
 modo = args[0]
+SUP = '--superior' in args   # T23: from the 'heroi' camera only the roof rises and fades, ending on planta-superior
 amostras = int(args[args.index('--amostras') + 1]) if '--amostras' in args else (64 if modo == 'previa' else 48)
 N = 120  # 4 s at 30 fps
-PASTA = os.path.join(AQUI, 'video_quadros_corte' + ('_previa' if modo == 'previa' else ''))
+PASTA = os.path.join(AQUI, 'video_quadros_corte' + ('_sup' if SUP else '') + ('_previa' if modo == 'previa' else ''))
 SAIDA = os.path.join(AQUI, '..', 'site-sobrado', 'public', 'video')
 INICIO = dict(eye=[30, 11, 15], alvo=[0, 1, -0.5], fov=35)   # three.js coords, like cameras.json: front-right 3/4 view
 
@@ -25,13 +27,16 @@ if modo in ('previa', 'quadros'):
     exec(compile(open(RA, encoding='utf-8').read(), RA, 'exec'), g)   # same GPU setup, sky, camera rig as the photos
     s, cam, cd, t2b, tree = g['s'], g['cam'], g['cd'], g['t2b'], g['tree']
     g['andares']('casa'); g['hora']('dia')
-    FIM = next(c for c in g['json'].load(open(g['CAMERAS'], encoding='utf-8')) if c['id'] == 'planta-terreo')
+    CAMS = {c['id']: c for c in g['json'].load(open(g['CAMERAS'], encoding='utf-8'))}
+    FIM = CAMS['planta-superior' if SUP else 'planta-terreo']
+    if SUP: INICIO = CAMS['heroi']
     s.view_settings.exposure += FIM.get('exposicao', 0)
     s.cycles.samples = amostras; s.cycles.denoising_use_gpu = True
+    if '--economico' in args: s.cycles.texture_limit_render = '2048'; s.render.use_persistent_data = False   # T23: less RAM
     s.cycles.transparent_max_bounces = max(s.cycles.transparent_max_bounces, 32)
 
     # what opens: the roof and the upper floor with everything parented to them
-    topo = [bpy.data.objects['Telhado'], bpy.data.objects['Superior']]
+    topo = [bpy.data.objects['Telhado']] + ([] if SUP else [bpy.data.objects['Superior']])
     some = {o for r in topo for o in tree(r)}
     # fade by object alpha: every material of those objects mixes towards Transparent with Object Info > Alpha
     mats = {m for o in some if o.type == 'MESH' for m in o.data.materials if m and m.node_tree}
@@ -45,11 +50,16 @@ if modo in ('previa', 'quadros'):
     for o in some:
         if o.type == 'LIGHT': o.data = o.data.copy()
     sobe = {}  # world rise per root: the roof goes a bit higher than the floor, so the two layers separate
-    for r, h in zip(topo, (5.5, 4.0)):
+    for r, h in zip(topo, (4.5,) if SUP else (5.5, 4.0)):
         sobe[r] = h - (sobe.get(r.parent, 0) if r.parent in topo else 0)
 
     eye0, alvo0, eye1, alvo1 = t2b(INICIO['eye']), t2b(INICIO['alvo']), t2b(FIM['eye']), t2b(FIM['alvo'])
     fov0, fov1 = INICIO['fov'], FIM['fov']
+    if SUP:   # the T23 look (as in heroi.jpg); its warmer sun eases back to the file's, so the last frame matches the plan photo
+        sys.path.insert(0, os.path.join(AQUI, 't23')); import visual
+        nev = visual.ent(s.compositing_node_group.nodes['T19c_mix'], 'B'); nev0 = tuple(nev.default_value)   # the haze tone eases back too
+        sol = bpy.data.objects.get('Sol'); sol0 = (sol.data.energy, tuple(sol.data.color)) if sol else None
+        visual.aplicar(cd); sol1 = (sol.data.energy, tuple(sol.data.color)) if sol else None; nev1 = tuple(nev.default_value)
     cam.rotation_mode = 'QUATERNION'
     for f in range(1, N + 1):
         t = (f - 1) / (N - 1); k = suave(0, 1, t)
@@ -60,6 +70,11 @@ if modo in ('previa', 'quadros'):
         cd.dof.focus_distance = (alvo - eye).length; cd.dof.aperture_fstop = 2.8
         for p in ('location', 'rotation_quaternion'): cam.keyframe_insert(p, frame=f)
         cd.keyframe_insert('lens', frame=f); cd.dof.keyframe_insert('focus_distance', frame=f)
+        if SUP and sol:
+            sol.data.energy = sol1[0] + (sol0[0] - sol1[0]) * k; sol.data.color = [a1 + (a0 - a1) * k for a0, a1 in zip(sol0[1], sol1[1])]
+            sol.data.keyframe_insert('energy', frame=f); sol.data.keyframe_insert('color', frame=f)
+        if SUP:
+            nev.default_value = [a1 + (a0 - a1) * k for a0, a1 in zip(nev0, nev1)]; nev.keyframe_insert('default_value', frame=f)
         h = suave(0.08, 0.55, t); a = 1 - suave(0.40, 0.85, t)   # rise first (~3 m by the time it starts fading), then vanish
         for r, dz in sobe.items():
             r.delta_location = (0, 0, dz * h); r.keyframe_insert('delta_location', frame=f)
@@ -78,10 +93,11 @@ if modo in ('previa', 'quadros'):
             s.frame_set(f); s.render.filepath = os.path.join(PASTA, f'{f:04d}.png')
             bpy.ops.render.render(write_still=True); print('CORTE quadro', f, flush=True)
     else:
-        s.render.use_persistent_data = True
+        s.render.use_persistent_data = '--economico' not in args
         s.render.filepath = os.path.join(PASTA, '####'); bpy.ops.render.render(animation=True)
 else:  # codificar: H.264, a keyframe every 2 frames so the site can scrub it with the scroll
-    for nome, pasta, (w, h) in (('corte.mp4', 'video_quadros_corte', (1280, 720)), ('corte_celular.mp4', 'video_quadros_corte', (854, 480))):  # phones show the plan in 16:9 too: same frames, smaller
+    base, q = ('corte_superior', 'video_quadros_corte_sup') if SUP else ('corte', 'video_quadros_corte')
+    for nome, pasta, (w, h) in ((base + '.mp4', q, (1280, 720)), (base + '_celular.mp4', q, (854, 480))):  # phones show the plan in 16:9 too: same frames, smaller
         pasta = os.path.join(AQUI, pasta)
         if not os.path.isdir(pasta): continue
         quadros = sorted(f for f in os.listdir(pasta) if f.endswith('.png'))
@@ -89,12 +105,12 @@ else:  # codificar: H.264, a keyframe every 2 frames so the site can scrub it wi
         s.render.fps = 30; s.frame_start, s.frame_end = 1, len(quadros)
         s.view_settings.view_transform = 'Standard'   # the PNGs are already tone-mapped
         ed = s.sequence_editor_create(); strips = ed.strips if hasattr(ed, 'strips') else ed.sequences
-        st = strips.new_image('q', os.path.join(pasta, quadros[0]), 1, 1)
+        st = strips.new_image('q', os.path.join(pasta, quadros[0]), 1, 1, fit_method='FIT')   # scale, not crop, for the smaller phone size
         for f in quadros[1:]: st.elements.append(f)
         st.frame_final_duration = len(quadros)
         if hasattr(s.render.image_settings, 'media_type'): s.render.image_settings.media_type = 'VIDEO'
         s.render.image_settings.file_format = 'FFMPEG'
-        ff = s.render.ffmpeg; ff.format = 'MPEG4'; ff.codec = 'H264'; ff.constant_rate_factor = sys.argv[-1] if sys.argv[-1] in ('MEDIUM', 'LOW', 'VERYLOW', 'LOWEST') else 'LOW'  # size: corte <= 2.5 MB, celular <= 1.5 MB
+        ff = s.render.ffmpeg; ff.format = 'MPEG4'; ff.codec = 'H264'; ff.constant_rate_factor = next((a for a in args if a in ('MEDIUM', 'LOW', 'VERYLOW', 'LOWEST')), 'LOW')  # size: corte <= 2.5 MB, celular <= 1.5 MB
         ff.ffmpeg_preset = 'GOOD'; ff.gopsize = 2; ff.max_b_frames = 0; ff.audio_codec = 'NONE'
         s.render.filepath = os.path.join(SAIDA, nome); s.render.use_file_extension = False
         with bpy.context.temp_override(scene=s):

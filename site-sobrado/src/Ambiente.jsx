@@ -12,7 +12,7 @@ const hash = (c) => `#ambiente/${idDe(c.nome)}`
 
 // 4. Room: full-screen photo, a small glass card, minimap with the room pulsing. Arrows, ←/→ and swipe replace the hash (Back
 // returns to where the visitor came from, not through every photo); Esc goes to the floor plan.
-export default function Ambiente({ id, on3D }) {
+export default function Ambiente({ id }) {
   const i = Math.max(0, LISTA.findIndex((c) => idDe(c.nome) === id))
   const c = LISTA[i], n = LISTA.length, cid = idDe(c.nome)
   const planta = PLANTAS.find((p) => p.andar === c.andar)
@@ -77,8 +77,7 @@ export default function Ambiente({ id, on3D }) {
             <div className="cartao-topo" aria-live="polite"><h2>{c.nome}</h2><p>{m2(c.area)} m² · {c.andar}</p></div>
             {DESC[c.nome] && <p className="folha-mais">{DESC[c.nome]}</p>}
             <div className="cartao-btns">
-              <button className="btn btn-claro" onClick={() => on3D(c.nome)}><Icon n="cubo" size={18} /> Ver em 3D</button>
-              <a className="btn btn-linha" href={zap(`o ambiente ${c.nome}`)} target="_blank" rel="noreferrer" aria-label={`Perguntar no WhatsApp sobre ${c.nome}`}><Icon n="zap" size={18} /> Perguntar</a>
+              <a className="btn btn-claro" href={zap(`o ambiente ${c.nome}`)} target="_blank" rel="noreferrer" aria-label={`Perguntar no WhatsApp sobre ${c.nome}`}><Icon n="zap" size={18} /> Perguntar no WhatsApp</a>
             </div>
           </aside>
         </div>

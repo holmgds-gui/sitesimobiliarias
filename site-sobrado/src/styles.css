@@ -68,7 +68,7 @@ button.redondo:hover, a.redondo:hover { background: var(--leve); }
 .pilula:hover { background: rgb(var(--tinta) / 0.72); }
 /* tabs of equal width, so the highlight slides with a plain translateX */
 .abas { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
-.abas-ind { position: absolute; inset: var(--e1) auto var(--e1) var(--e1); width: calc((100% - 2 * var(--e1)) / var(--n, 5)); border-radius: var(--pill); background: var(--acento); transform: translateX(calc(var(--i) * 100%)); transition: transform 0.5s var(--ease); }
+.abas-ind { position: absolute; inset: var(--e1) auto var(--e1) var(--e1); width: calc((100% - 2 * var(--e1)) / var(--n, 4)); border-radius: var(--pill); background: var(--acento); transform: translateX(calc(var(--i) * 100%)); transition: transform 0.5s var(--ease); }
 .abas a, .abas button { position: relative; display: grid; place-items: center; padding: 0 16px; border: 0; border-radius: var(--pill); background: none; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; transition: color 0.4s var(--ease), background-color 0.4s var(--ease); }
 .abas a:not(.on):hover, .abas button:not(.on):hover { background: var(--leve); }
 .abas .on { color: var(--fundo); }
@@ -82,7 +82,7 @@ button.redondo:hover, a.redondo:hover { background: var(--leve); }
 .barra-pilula::before { content: ''; position: absolute; z-index: -1; inset: 0; border: var(--borda); border-radius: var(--pill); background: var(--vidro); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); box-shadow: var(--sombra); }
 .marca { padding: 0 20px 0 6px; font: 400 21px/44px var(--titulo); text-decoration: none; }
 .pilulas { height: 44px; }
-.pilulas .abas-ind { inset: 0 auto 0 0; width: 20%; }
+.pilulas .abas-ind { inset: 0 auto 0 0; width: 25%; }
 .barra-acoes { display: flex; gap: var(--e2); }
 .chave { display: inline-flex; align-items: center; gap: 10px; height: var(--linha); padding: 0 16px 0 20px; border-radius: var(--pill); font-size: 14px; font-weight: 500; }
 .chave i { position: relative; width: 36px; height: 22px; border-radius: var(--pill); background: rgb(var(--creme) / 0.28); transition: background-color 0.4s var(--ease); }
@@ -406,7 +406,7 @@ input[type='range'] { width: 100%; height: 28px; margin: 0; accent-color: var(--
   .agendar { width: var(--linha); padding: 0; }
   .agendar span { display: none; }
   .pilulas { position: fixed; left: var(--m); right: var(--m); bottom: max(var(--m), env(safe-area-inset-bottom)); max-width: 560px; height: 56px; margin: 0 auto; padding: var(--e1); border: var(--borda); border-radius: var(--pill); background: var(--vidro); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); box-shadow: var(--sombra); }
-  .pilulas .abas-ind { inset: var(--e1) auto var(--e1) var(--e1); width: calc((100% - 2 * var(--e1)) / 5); }
+  .pilulas .abas-ind { inset: var(--e1) auto var(--e1) var(--e1); width: calc((100% - 2 * var(--e1)) / 4); }
   .pilulas a { padding: 0; font-size: clamp(12px, 1.8vw, 14px); letter-spacing: -0.02em; }
 
   .heroi-txt { right: var(--m); bottom: calc(var(--pe) + var(--e2)); padding: 0 var(--e1); }

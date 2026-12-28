@@ -13,6 +13,9 @@ import { CAMS, camDe, DESC, ENTRADAS, FOTO_VISTA, checarRetratos, fotoUrl, fovRe
 const A = CameraControlsImpl.ACTION
 // phones and weak machines: no ambient occlusion, smaller shadows
 const LEVE = matchMedia('(max-width: 760px)').matches || (navigator.hardwareConcurrency || 8) <= 4
+// haze: the colour each backdrop shows at the horizon (measured in public/ceu/*_fundo.jpg; night then matched by eye), so the
+// ground's far edge vanishes into it. Replaces TIMES.fog
+const NEVOA = { dia: '#acb2c1', por: '#d7d6d2', azul: '#918b9d' }
 const MOBILE = matchMedia('(max-width: 760px)').matches
 const CALMO = matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -412,13 +415,13 @@ export default function Palco({ explorar, setExplorar, time, setTime, rooms, set
     <>
       <div className={'palco' + (explorar ? ' cheio' : '') + (pronto ? ' pronto' : '')} data-chegada={chegada}>
         <Canvas
-          shadows
+          shadows={LEVE ? true : 'basic'} // basic = plain depth map, softened by Cena.jsx's own filter
           frameloop={explorar ? 'always' : 'never'}
           dpr={[1, LEVE ? 1.5 : 2]}
           camera={{ position: VIEWS.intro.slice(0, 3), fov: 35, near: 0.1, far: 1200 }}
           onPointerMissed={() => nav === 'livre' && setSelected(null)}
         >
-          <fog attach="fog" args={[t.fog, 140, 420]} />
+          <fog attach="fog" args={[NEVOA[time], 140, 420]} />
           <Suspense fallback={null}><PreCeu /></Suspense>
           <Suspense fallback={null}>
             <Ceu time={time} />

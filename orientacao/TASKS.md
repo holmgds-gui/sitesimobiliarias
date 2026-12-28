@@ -227,3 +227,4 @@ Tarefas enviadas pelo A direto aos agentes, pelo Orca. Cada agente roda na próp
 - T25 — Interface imersiva no estilo Vexos + checklist de polimento (17 itens) + correções do celular. Dono: B (Claude), branch `tarefa/T25-imersivo`. Spec: `orientacao/spec-T25.md`. status: done (28/12, merge por A; ver `handoff/T25.md`)
 - T26 — Blender: panoramas 360° dos cômodos (modo `pano`). Dono: AG (Antigravity), branch `tarefa/T26-pano`. Spec: `orientacao/spec-T26.md`. status: doing
 - T27 — Visualizador 360° na etapa Ambientes (pontos para andar entre cômodos). Dono: A/B, depois de T25 e T26.
+- T28 — 3D do tour mais realista: água, sombras suaves, névoa, noite e vento. Dono: B (Claude), branch `tarefa/T28-realismo-3d`. status: review (ver `handoff/T28.md`; falta medir o FPS com o Blender parado)

@@ -3,8 +3,9 @@
 #   blender -b sobrado.blend -P render_ambientes.py -- previa              (4 corner candidates per room, small)
 #   blender -b sobrado.blend -P render_ambientes.py -- fotos [id ...] [--amostras 192]
 #   blender -b sobrado.blend -P render_ambientes.py -- retrato [id ...] [--amostras 192]
+#   blender -b sobrado.blend -P render_ambientes.py -- pano [id ...] [--amostras 128]
 # A camera with "hora": "azul" (the tour's last stop, 'noite') renders at night: blue-hour sky, lights on.
-import bpy, json, math, os, shutil, sys, time
+import bpy, json, math, os, shutil, subprocess, sys, time
 from mathutils import Vector
 
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
@@ -12,9 +13,11 @@ def opt(name, default):
     if name in args:
         i = args.index(name); v = args[i + 1]; del args[i:i + 2]; return int(v)
     return default
-amostras = opt('--amostras', 192)
+amostras = opt('--amostras', None)
 largura = opt('--largura', 1920)  # landscape width (16:9); T23 hero: 2560
 modo, pedidos = (args[0] if args else 'fotos'), args[1:]
+if amostras is None:
+    amostras = 128 if modo == 'pano' else 192
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(AQUI, '..', 'site-sobrado')
@@ -36,13 +39,19 @@ def t2b(v): return Vector((v[0] + 15, 7.5 - v[2], v[1]))
 cd = bpy.data.cameras.new('AmbCam'); cam = bpy.data.objects.new('AmbCam', cd); s.collection.objects.link(cam)
 cd.sensor_fit = 'VERTICAL'; cd.sensor_height = 24; cd.clip_start = 0.05
 s.camera = cam
-def mirar(eye, alvo, fov):
+def mirar(eye, alvo, fov, pano=False):
     cam.location = eye
     cam.rotation_euler = (Vector(alvo) - Vector(eye)).to_track_quat('-Z', 'Y').to_euler()
-    cd.lens = 12 / math.tan(math.radians(fov) / 2)   # vertical fov, like THREE.PerspectiveCamera
-    # T19: a photographic depth of field, focused on the target; far exterior views get a wider aperture (soft background)
-    foco = (Vector(alvo) - Vector(eye)).length
-    cd.dof.use_dof = True; cd.dof.focus_distance = foco; cd.dof.aperture_fstop = 2.8 if foco > 12 else 5.6
+    if pano:
+        cd.type = 'PANO'
+        cd.panorama_type = 'EQUIRECTANGULAR'
+        cd.dof.use_dof = False
+    else:
+        cd.type = 'PERSP'
+        cd.lens = 12 / math.tan(math.radians(fov) / 2)   # vertical fov, like THREE.PerspectiveCamera
+        # T19: a photographic depth of field, focused on the target; far exterior views get a wider aperture (soft background)
+        foco = (Vector(alvo) - Vector(eye)).length
+        cd.dof.use_dof = True; cd.dof.focus_distance = foco; cd.dof.aperture_fstop = 2.8 if foco > 12 else 5.6
 
 def tree(o):
     yield o
@@ -105,26 +114,39 @@ if modo == 'previa':
 else:
     cams = json.load(open(CAMERAS, encoding='utf-8'))
     retrato = modo == 'retrato'
-    default_pasta = os.path.join(SITE, 'public', 'ambientes', 'retrato') if retrato else os.path.join(SITE, 'public', 'ambientes')
+    pano = modo == 'pano'
+    default_pasta = os.path.join(SITE, 'public', 'ambientes', 'pano' if pano else 'retrato' if retrato else '')
     pasta = args[args.index('--saida') + 1] if '--saida' in args else default_pasta; os.makedirs(pasta, exist_ok=True)
+    pasta_m = os.path.join(pasta, 'm') if pano else None
+    if pasta_m: os.makedirs(pasta_m, exist_ok=True)
     orig = os.path.join(AQUI, 'renders_originais', 'retrato') if retrato else None
     if orig: os.makedirs(orig, exist_ok=True)
     s.cycles.samples = amostras
-    s.render.resolution_x, s.render.resolution_y = (1080, 1920) if retrato else (largura, largura * 9 // 16)
+    s.render.image_settings.quality = 82 if pano else 85
+    s.render.resolution_x, s.render.resolution_y = (4096, 2048) if pano else (1080, 1920) if retrato else (largura, largura * 9 // 16)
     exp0 = s.view_settings.exposure
+    VENV_PY = r'F:\Projetos\Ferramentas\ComfyUI\venv\Scripts\python.exe'
     for c in cams:
         cid = c['id']
         if pedidos and cid not in pedidos: continue
         if retrato and (cid.startswith('planta-') or cid == 'suite-master-andar'): continue
+        if pano and (cid.startswith(('planta-', 'vista-')) or cid in ('heroi', 'suite-master-andar', 'noite')): continue
         if retrato: c = {**c, **c.get('retrato', {})}  # an upright photo may frame its own view (same keys as the camera)
         t0 = time.time()
         andares(c.get('modo', 'casa')); hora(c.get('hora', 'dia'))
         s.view_settings.exposure = exp0 + c.get('exposicao', 0)
         fov = fov_retrato(c['fov']) if retrato else c['fov']
-        mirar(t2b(c['eye']), t2b(c['alvo']), fov)
+        alvo_three = [c['alvo'][0], c['eye'][1], c['alvo'][2]] if pano else c['alvo']
+        mirar(t2b(c['eye']), t2b(alvo_three), fov, pano=pano)
         destino = os.path.join(pasta, cid + '.jpg')
         s.render.filepath = destino
         bpy.ops.render.render(write_still=True)
         if orig: shutil.copy2(destino, os.path.join(orig, cid + '.jpg'))
-        print(f"FOTO {cid}: {time.time() - t0:.0f}s", flush=True)
+        if pasta_m:
+            dest_m = os.path.join(pasta_m, cid + '.jpg')
+            subprocess.run([VENV_PY, '-c',
+                "from PIL import Image; import sys; "
+                "Image.open(sys.argv[1]).resize((2048, 1024), Image.Resampling.LANCZOS).save(sys.argv[2], quality=80, optimize=True)",
+                destino, dest_m], check=True)
+        print(f"{'PANO' if pano else 'FOTO'} {cid}: {time.time() - t0:.0f}s", flush=True)
     andares('casa'); hora('dia'); s.view_settings.exposure = exp0

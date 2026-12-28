@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { CAMS, ETIQUETAS, IMOVEL, camDe } from './dados'
+import { CAMS, COMODOS, ETIQUETAS, IMOVEL, camDe, m2 } from './dados'
 import { CALMO, RETRATO, carregarVideo } from './midia'
-import { projetar } from './PlantaInterativa'
+import { Popup, areaInterna, centro, projetar } from './PlantaInterativa'
 import { Icon } from './Secoes'
 
 // 1. Opening: the aerial approach plays by itself (muted) and ends on the hero frame. Until T23 delivers aproximacao.mp4,
@@ -34,32 +34,32 @@ export function Abertura({ onFim }) {
       {/* the poster is its own image (the first paint and LCP); the video plays over it once downloaded */}
       <img ref={poster} src="/video/inicio.jpg" alt="" fetchPriority="high" />
       <video ref={v} muted playsInline preload="none" aria-hidden="true" />
-      <button className="pular" onClick={() => fim.current(400)}>Pular</button>
+      <button className="vidro pilula pular" onClick={() => fim.current(400)}>Pular</button>
     </div>
   )
 }
 
-// 2. Overview: the sunset hero photo full screen, glass labels pinned to the house and the title at the bottom left.
+// 2. Overview: the sunset hero photo full screen, points pinned to the house (each opens a popup) and the title at the bottom left.
 // heroi.jpg / heroi_celular.jpg come from T23; until then the first frame of corte.mp4 (same camera) stands in.
 const FOTOS = RETRATO ? ['/video/heroi_celular.jpg', '/video/heroi.jpg', '/video/corte.jpg'] : ['/video/heroi.jpg', '/video/corte.jpg']
 export function Visao({ abertura }) {
   const [k, setK] = useState(0)
   const [asp, setAsp] = useState(16 / 9)
   const src = FOTOS[k]
-  // the labels follow the `heroi` camera (cameras.json, from T23) through projetar(); without it, fixed spots on the 16:9 photo
+  // the points follow the `heroi` camera (cameras.json, from T23) through projetar(); without it, fixed spots on the 16:9 photo
   const cam = CAMS.heroi && camDe('heroi', asp < 1)
   const ponto = (e) => (cam ? projetar(cam, e.p, asp) : e.pos)
-  // the cover crop hides the sides of a wide photo on a phone: drop labels whose point is cut off, keep the pills on screen
+  // the cover crop hides the sides of a wide photo on a phone: drop the points that are cut off
   const [tela, setTela] = useState([innerWidth, innerHeight])
   useEffect(() => { const f = () => setTela([innerWidth, innerHeight]); addEventListener('resize', f); return () => removeEventListener('resize', f) }, [])
-  const W = Math.max(tela[0], (tela[1] - 60) * asp), naTela = (l) => (l / 100) * W - (W - tela[0]) / 2
-  // and never over the title: a label whose point falls below the top of the text block is dropped (stage px)
+  const W = Math.max(tela[0], tela[1] * asp), naTela = (l) => (l / 100) * W - (W - tela[0]) / 2
+  // and never over the title: one that falls below the top of the text block is dropped (stage px)
   const caixa = useRef(), txt = useRef()
   const [geo, setGeo] = useState(null)
   useLayoutEffect(() => {
     const c = caixa.current
-    setGeo({ topo: (c.parentElement.clientHeight - c.offsetHeight) / 2, alto: c.offsetHeight, limite: txt.current.offsetTop - 16 })
-  }, [tela, asp])
+    if (txt.current) setGeo({ topo: (c.parentElement.clientHeight - c.offsetHeight) / 2, alto: c.offsetHeight, limite: txt.current.offsetTop - 16 })
+  }, [tela, asp, abertura])
 
   useEffect(() => { // while the visitor looks at the hero, fetch the cut videos so "Plantas" starts at once
     if (abertura || CALMO) return
@@ -67,32 +67,40 @@ export function Visao({ abertura }) {
     return () => clearTimeout(t)
   }, [abertura])
 
+  const [aberto, setAberto] = useState(null) // point whose popup is open: { e, em }
+  const pontos = useRef({})
+  const abrir = (e, el) => setAberto(aberto?.e === e ? null : { e, em: centro(pontos.current[e.nome] || el) })
+  const info = (e) => (e.andar ? `${areaInterna(e.andar)} m² internos · ${e.texto}` : `${m2(COMODOS.find((c) => c.nome === e.comodo).area)} m² · ${e.texto}`)
+
   return (
     <>
-      {/* photo and labels share one box with the photo's own aspect, covering the stage: the labels stay on the house */}
+      {/* photo and points share one box with the photo's own aspect, covering the stage: the points stay on the house */}
       <div ref={caixa} className="heroi-caixa" style={{ '--asp': asp }}>
-        <img src={src} alt={`${IMOVEL.nome} ao pôr do sol, vista do alto`} fetchPriority={abertura ? 'low' : 'high'}
+        <img className="midia" src={src} alt={`${IMOVEL.nome} ao pôr do sol, vista do alto`} fetchPriority={abertura ? 'low' : 'high'}
           onLoad={(e) => setAsp(e.target.naturalWidth / e.target.naturalHeight)}
           onError={() => setK((i) => Math.min(i + 1, FOTOS.length - 1))} />
-        {!abertura && ETIQUETAS.map((e, i) => {
+        {!abertura && ETIQUETAS.map((e) => {
           const [l, t] = ponto(e), x = naTela(l)
           if (x < 12 || x > tela[0] - 12 || !geo || geo.topo + (t / 100) * geo.alto > geo.limite) return null
-          const dx = Math.min(Math.max(x, 100), tela[0] - 100) - x // half a pill from the edges
           return (
-            <div key={e.texto} className="etq" style={{ left: `${l}%`, top: `${t}%`, '--i': i, '--dx': `${dx}px` }}>
-              <i className="etq-linha" /><i className="etq-ponto" />
-              <a className="etq-btn" href={`#${e.ir}`}>{e.texto}</a>
-            </div>
+            <button key={e.nome} data-ponto ref={(el) => { pontos.current[e.nome] = el }} className={'hot' + (aberto?.e === e ? ' on' : '')} style={{ left: `${l}%`, top: `${t}%` }}
+              aria-label={e.nome} aria-expanded={aberto?.e === e} onClick={(ev) => abrir(e, ev.currentTarget)}><span>{e.nome}</span></button>
           )
         })}
       </div>
-      <div className="heroi-veu" />
-      <div ref={txt} className="heroi-txt">
-        <p className="trilha claro">{IMOVEL.tipo} · {IMOVEL.bairro}</p>
-        <h1>{IMOVEL.nome}</h1>
-        <p className="heroi-num">{IMOVEL.terreno} m² de terreno · {IMOVEL.suites} suítes · {IMOVEL.vagas} vagas</p>
-        <a className="btn btn-claro" href="#plantas/terreo">Explorar plantas <Icon n="seta" size={18} /></a>
-      </div>
+      <div className="veu-baixo heroi-veu" />
+      {!abertura && <>
+        <div ref={txt} className="heroi-txt">
+          <p className="trilha"><b>{IMOVEL.status}</b> · {IMOVEL.tipo}<span className="so-pc"> · {IMOVEL.bairro}</span></p>
+          <h1>{IMOVEL.nome}</h1>
+          <p className="heroi-num">{IMOVEL.terreno} m² de terreno · {IMOVEL.suites} suítes · {IMOVEL.vagas} vagas</p>
+          <a className="btn btn-claro" href="#plantas/terreo">Explorar plantas <Icon n="seta" size={18} /></a>
+        </div>
+        <div className="vidro abas doca heroi-doca" role="group" aria-label="Pontos da casa">
+          {ETIQUETAS.map((e) => <button key={e.nome} data-ponto className={aberto?.e === e ? 'on' : ''} aria-expanded={aberto?.e === e} onClick={(ev) => abrir(e, ev.currentTarget)}>{e.curto}</button>)}
+        </div>
+      </>}
+      {aberto && <Popup key={aberto.e.nome} em={aberto.em} foto={aberto.e.foto} nome={aberto.e.nome} info={info(aberto.e)} ir={aberto.e.ir} botao={aberto.e.botao} onFechar={() => setAberto(null)} />}
     </>
   )
 }

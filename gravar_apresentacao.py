@@ -32,7 +32,8 @@ ROTEIRO = r'''(async () => {
   await esperar(3000);
   await tocar('.heroi-txt .btn'); await esperar(7000); // the house opens over the ground-floor plan
   await tocar(document.querySelectorAll('.pilulas-andar a')[1]); await esperar(2500);
-  await tocar('.planta .hot'); await esperar(2500);
+  await tocar('.planta .hot'); await esperar(1500); // the point opens its popup
+  await tocar('.popup .btn'); await esperar(2500);
   for (let i = 0; i < 3; i++) { await tocar('.amb-seta.r'); await esperar(1800) }
   await ir('tour', 1500);
   for (let i = 0; i < 160 && !document.querySelector('.palco.pronto'); i++) await esperar(250);

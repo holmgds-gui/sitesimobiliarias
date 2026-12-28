@@ -21,6 +21,10 @@ const PATHS = {
   check: 'M5 12l5 5 9-10',
   mais: 'M5.5 12a.75.75 0 1 0 1.5 0 .75.75 0 1 0-1.5 0m5.75 0a.75.75 0 1 0 1.5 0 .75.75 0 1 0-1.5 0m5.75 0a.75.75 0 1 0 1.5 0 .75.75 0 1 0-1.5 0',
   baixo: 'M6 9l6 6 6-6',
+  voltar: 'M19 12H5m6-6-6 6 6 6',
+  casa: 'M4 20v-9l8-6 8 6v9M10 20v-6h4v6',
+  planta: 'M4 4h16v16H4zM4 13h7m0-9v5m0 11v-3m4-13v9h5',
+  x: 'M6 6l12 12M18 6L6 18',
 }
 export const Icon = ({ n, size = 22 }) => (
   <svg className="ico" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -181,39 +185,46 @@ export function Rodape() {
 }
 
 // 6. Details: a side drawer (bottom sheet on phones) with the data sheet, simulator, location and contact
-const PARTES = [['ficha', 'Ficha técnica'], ['financiamento', 'Simulador'], ['localizacao', 'Localização'], ['contato', 'Contato']]
-export function Detalhes({ onFechar }) {
+const PARTES = [['ficha', 'Ficha técnica', 'Ficha'], ['financiamento', 'Simulador'], ['localizacao', 'Localização', 'Local'], ['contato', 'Contato']]
+export function Detalhes({ onFechar, saindo }) {
   const raiz = useRef()
   useEffect(() => {
+    if (saindo) return
     const antes = document.activeElement
     const tecla = (e) => e.key === 'Escape' && onFechar()
     addEventListener('keydown', tecla)
     raiz.current.querySelector('.gaveta-fechar').focus()
     return () => { removeEventListener('keydown', tecla); antes?.focus?.({ preventScroll: true }) }
-  }, [onFechar])
+  }, [onFechar, saindo])
   // the hash is the router: the index scrolls inside the drawer instead of following #ids
   const ver = (id) => raiz.current.querySelector('#' + id).scrollIntoView({ behavior: 'smooth' })
   return (
-    <div className="gaveta-fundo" onClick={onFechar}>
-      <aside className="gaveta" ref={raiz} role="dialog" aria-modal="true" aria-label="Detalhes do imóvel" onClick={(e) => e.stopPropagation()}>
+    <div className={'gaveta-fundo' + (saindo ? ' sai' : '')} onClick={onFechar}>
+      <aside className="vidro gaveta" ref={raiz} role="dialog" aria-modal="true" aria-label="Detalhes do imóvel" onClick={(e) => e.stopPropagation()}>
         <header className="gaveta-topo">
           <h2>Detalhes</h2>
-          <button className="gaveta-fechar" onClick={onFechar} aria-label="Fechar detalhes">×</button>
+          <button className="redondo gaveta-fechar" onClick={onFechar} aria-label="Fechar detalhes"><Icon n="x" size={20} /></button>
         </header>
         <nav className="gaveta-indice" aria-label="Partes">
-          {PARTES.map(([id, nome]) => <button key={id} onClick={() => ver(id)}>{nome}</button>)}
+          {PARTES.map(([id, nome, curto]) => <button key={id} onClick={() => ver(id)} aria-label={nome}><span className="so-pc">{nome}</span><span className="so-cel">{curto || nome}</span></button>)}
         </nav>
-        <Ficha />
-        <Simulador />
-        <Localizacao />
-        <Contato />
-        <Rodape />
+        <div className="gaveta-corpo">
+          <Ficha />
+          <Simulador />
+          <Localizacao />
+          <Contato />
+          <Rodape />
+        </div>
       </aside>
     </div>
   )
 }
 
+// waiting screen: the opening photo (already downloaded) out of focus, never an empty screen
+export const Espera = ({ children = 'Carregando…' }) => (
+  <div className="espera" role="status"><img src="/video/inicio.jpg" alt="" /><p>{children}</p></div>
+)
 // the 3D download, over the tour stage (App while the chunk loads, then Palco with the real progress)
-export function Carregando({ progress }) {
-  return <div className="exp"><div className="painel exp-carregando"><div className="carregando" role="status"><i style={{ '--p': `${progress}%` }} />Carregando a casa em 3D · {Math.round(progress)}%</div></div></div>
-}
+export const Carregando = ({ progress }) => (
+  <Espera>Carregando a casa em 3D <span className="num">{Math.round(progress)}%</span><i style={{ '--p': progress / 100 }} /></Espera>
+)

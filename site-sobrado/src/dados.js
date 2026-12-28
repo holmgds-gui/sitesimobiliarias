@@ -101,13 +101,13 @@ export const FOTO_VISTA = { aerea: 'vista-aerea', fachada: 'vista-fachada', rua:
 // fora da soma de área interna
 export const AREA_EXTERNA = ['Jardim', 'Piscina e Deck']
 
-// etiquetas de vidro do herói: ponto da casa em coordenadas three.js (projetado pela câmera `heroi` do cameras.json)
-// e, enquanto essa câmera não existe, o lugar fixo na foto 16:9 provisória (video/corte.jpg), em % [esquerda, topo].
-// Os % fixos são a projeção dos mesmos pontos pela câmera inicial do corte.mp4 (blender/render_corte.py), que é a `heroi` da T23
+// pontos do herói: lugar na casa em coordenadas three.js (projetado pela câmera `heroi` do cameras.json) e, sem essa câmera,
+// o lugar fixo na foto 16:9 provisória (video/corte.jpg), em % [esquerda, topo]: a projeção dos mesmos pontos pela câmera
+// inicial do corte.mp4 (blender/render_corte.py). O popup mostra a foto, a área (do andar ou do cômodo) e o texto
 export const ETIQUETAS = [
-  { texto: 'Superior · 3 suítes', ir: 'plantas/superior', p: [2.5, 6.2, -1.5], pos: [55.7, 27.8] },
-  { texto: 'Térreo · living integrado', ir: 'plantas/terreo', p: [1.65, 1.3, 3.85], pos: [41.3, 53.5] },
-  { texto: 'Piscina e deck', ir: 'ambiente/piscina-e-deck', p: [-10.6, 0.3, 4.9], pos: [29.5, 45.1] },
+  { nome: 'Andar superior', curto: 'Superior', andar: 'Superior', texto: '3 suítes', foto: 'suite-master', ir: 'plantas/superior', botao: 'Ver a planta', p: [2.5, 6.2, -1.5], pos: [55.7, 27.8] },
+  { nome: 'Térreo', curto: 'Térreo', andar: 'Térreo', texto: 'living integrado', foto: 'sala-de-estar', ir: 'plantas/terreo', botao: 'Ver a planta', p: [1.65, 1.3, 3.85], pos: [41.3, 53.5] },
+  { nome: 'Piscina e deck', curto: 'Piscina', comodo: 'Piscina e Deck', texto: 'deck de madeira', foto: 'piscina-e-deck', ir: 'ambiente/piscina-e-deck', botao: 'Ver ambiente', p: [-10.6, 0.3, 4.9], pos: [29.5, 45.1] },
 ]
 
 // planta interativa: render 16:9 de cada pavimento. `cam` (cameras.json) projeta o centro de cada cômodo na imagem.

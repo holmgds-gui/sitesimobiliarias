@@ -48,3 +48,26 @@ Misturar **C ou A no visual** com **D na função**:
 
 - Vi 10 quadros por vídeo, em tamanho pequeno. Detalhes de fonte (nome exato) e animações entre os quadros não foram vistos.
 - Os sites são mostrados filmando a tela; cores podem estar alteradas pela câmera e pela luz do ambiente.
+
+---
+
+# Rodada 2 (28/12/2026): 6 reels novos
+Vídeos, legendas e folhas de quadros ficam em `referencias/reels2812/`.
+
+## O que é cada um
+| Reel | Perfil | O que ensina |
+|---|---|---|
+| DhObxR5x8Ul, DhRJ4aVAPUE, DhRKM4Co17F | Vexos (plataforma de pré-venda, demo numa tela touch em feira) | **O modelo a seguir.** Resort e torre: abertura aérea fotorrealista ao pôr do sol, transições de câmera com desfoque de movimento, casas coloridas por disponibilidade, popup de vidro com miniatura, "Loading…" e passeio interno em 360°. |
+| DhYAcN0BPSK | three.js "só código" | As 10 técnicas que tiram o ar de plástico: displacement, texturas procedurais, folhagem com alpha, instancing, sombras suaves, SSS, reflexo planar, normais animadas na água, névoa volumétrica, emissivo + bloom. |
+| DhYRcUPMYfr | 17 dicas de polimento | Checklist de acabamento, aplicada na T25. |
+| DhZXD0vvDLz | Otimização de jogos | Frustum culling e LOD (árvore vira plano de longe): desempenho do 3D. |
+
+## Como a Vexos consegue resolução alta e esse visual
+1. **Não é 3D em tempo real.** As vistas aéreas e internas são renders offline (Unreal ou Cycles), mostrados como imagem ou vídeo em alta resolução. Por isso parecem foto. O borrão ao trocar de vista é um vídeo de transição pré-renderizado com motion blur.
+2. **Interior = panorama 360°** (equirretangular) por cômodo, com pontos para pular para o próximo. Isso dá a sensação de "entrar" sem pagar o custo do 3D ao vivo.
+3. **A interface é mínima e flutua:** pílula de vidro no topo, doca embaixo, nada de faixa branca. A imagem ocupa a tela inteira.
+
+## Como aplicamos (Residência Aurora)
+- T25: interface imersiva (vidro sobre imagem de borda a borda) + polimento.
+- T26/T27: panoramas 360° do Cycles por cômodo + visualizador.
+- Próximos: vídeos de transição entre vistas aéreas com motion blur (Cycles), névoa e bloom no 3D ao vivo.

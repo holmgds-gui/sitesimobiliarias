@@ -1,4 +1,4 @@
-# Records a phone-sized demo of the site, as if someone were using it: the stages of the app (T22), the 3D tour, details.
+# Records a phone-sized demo of the site, as if someone were using it: the stages of the app: overview, plans, rooms with the 360° view, details.
 # Chrome (separate profile) via DevTools screencast; frames encoded with PyAV. Reusable for any property site.
 #   D:\Claude\ComfyUI\venv\Scripts\python gravar_apresentacao.py [url] [saida.mp4]
 import asyncio, base64, json, os, shutil, subprocess, sys, tempfile, time, urllib.request
@@ -22,11 +22,17 @@ window.tocar = async el => { if (typeof el === 'string') el = document.querySele
   const r = el.getBoundingClientRect(), d = document.createElement('div');
   d.style.cssText = `position:fixed;z-index:99999;left:${r.left + r.width/2 - 22}px;top:${r.top + r.height/2 - 22}px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.55);border:2px solid rgba(0,0,0,.25);pointer-events:none;transition:transform .35s,opacity .35s`;
   document.body.appendChild(d); await esperar(450); d.style.transform = 'scale(.7)'; el.click(); await esperar(250); d.style.opacity = 0; setTimeout(() => d.remove(), 400) };
+// a dot under the real touches of the 360° drag (sent from Python: setPointerCapture refuses events made in the page)
+let dedo;
+addEventListener('pointerdown', e => { if (!e.isTrusted) return; dedo = document.createElement('div');
+  dedo.style.cssText = 'position:fixed;z-index:99999;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.55);border:2px solid rgba(0,0,0,.25);pointer-events:none';
+  dedo.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; document.body.appendChild(dedo) }, true);
+addEventListener('pointermove', e => { if (dedo) dedo.style.transform = `translate(${e.clientX}px,${e.clientY}px)` }, true);
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { dedo?.remove(); dedo = null }, true);
 window.botao = txt => [...document.querySelectorAll('button')].find(b => b.offsetParent && b.textContent.includes(txt));
 '''
 
 ROTEIRO = r'''(async () => {
-  const ir = async (h, ms) => { location.hash = h; await esperar(ms) };
   for (let i = 0; i < 240 && !document.querySelector('.abertura') && !document.querySelector('.heroi-txt'); i++) await esperar(250);
   for (let i = 0; i < 60 && document.querySelector('.abertura'); i++) await esperar(250); // the opening plays to the hero
   await esperar(3000);
@@ -35,18 +41,17 @@ ROTEIRO = r'''(async () => {
   await tocar('.planta .hot'); await esperar(1500); // the point opens its popup
   await tocar('.popup .btn'); await esperar(2500);
   for (let i = 0; i < 3; i++) { await tocar('.amb-seta.r'); await esperar(1800) }
-  await ir('tour', 1500);
-  for (let i = 0; i < 160 && !document.querySelector('.palco.pronto'); i++) await esperar(250);
-  await esperar(2500);
-  for (let i = 0; i < 12; i++) {
-    const b = botao('Próximo'); if (!b) break
-    const antes = document.querySelector('.palco').dataset.chegada
-    await tocar(b)
-    for (let t = 0; t < 200 && document.querySelector('.palco').dataset.chegada === antes; t++) await esperar(100) // the camera walks there
-    await esperar(2800)
-  }
-  await tocar(botao('Sair do tour')); await esperar(1500);
-  await ir('detalhes', 2500);
+  await tocar('.amb-360');
+  for (let i = 0; i < 80 && !document.querySelector('.amb-pano.on'); i++) await esperar(250);
+  if (!document.querySelector('.amb-pano.on')) throw new Error('a vista 360° não abriu');
+  await esperar(1500);
+  return 'fim';
+})()'''
+# from here Python drags the 360° view (GIROS), then the script goes on
+GIROS = [(300, 90, 330), (300, 110, 300), (100, 290, 340)]  # x from, x to, y
+ROTEIRO_2 = r'''(async () => {
+  await tocar('.amb-360'); await esperar(1500);
+  await tocar(document.querySelector('.pilulas a[href="#detalhes"]')); await esperar(2500);
   for (const p of ['Simulador', 'Localização', 'Contato']) { await tocar(botao(p)); await esperar(2200) }
   return 'fim';
 })()'''
@@ -89,6 +94,14 @@ async def main():
             await cdp('Page.startScreencast', format='jpeg', quality=82, maxWidth=W * ESCALA, maxHeight=H * ESCALA, everyNthFrame=1)
             t0 = time.time()
             r = await cdp('Runtime.evaluate', expression=ROTEIRO, awaitPromise=True, returnByValue=True)
+            if 'exceptionDetails' not in r:
+                for x0, x1, y in GIROS:
+                    await cdp('Input.dispatchTouchEvent', type='touchStart', touchPoints=[{'x': x0, 'y': y}])
+                    for k in range(1, 61):  # 1 s, eased
+                        x = x0 + (x1 - x0) * (k / 60) ** 2 * (3 - k / 30)
+                        await cdp('Input.dispatchTouchEvent', type='touchMove', touchPoints=[{'x': x, 'y': y}]); await asyncio.sleep(1 / 60)
+                    await cdp('Input.dispatchTouchEvent', type='touchEnd', touchPoints=[]); await asyncio.sleep(0.9)
+                r = await cdp('Runtime.evaluate', expression=ROTEIRO_2, awaitPromise=True, returnByValue=True)
             await asyncio.sleep(0.5); await cdp('Page.stopScreencast')
             print('roteiro:', r.get('result', {}).get('value'), r.get('exceptionDetails', {}).get('exception', {}).get('description', ''), f'{time.time() - t0:.0f}s', len(quadros), 'quadros')
             tarefa.cancel()

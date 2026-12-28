@@ -55,7 +55,9 @@ h1, h2, h3 { margin: 0; font-family: var(--titulo); font-weight: 400; text-wrap:
 
 /* ---------- glass and controls ---------- */
 .vidro, .painel { border: var(--borda); background: var(--vidro); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); box-shadow: var(--sombra); color: var(--texto); }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --vidro: rgb(var(--tinta) / 0.88); --vidro-forte: rgb(var(--tinta) / 0.94); } }
+/* no blur: browsers without backdrop-filter, and weak machines (.leve, set in main.jsx), where it is the costliest thing on screen */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --vidro: rgb(var(--tinta) / 0.88); --vidro-forte: rgb(var(--tinta) / 0.97); } }
+:root.leve { --vidro: rgb(var(--tinta) / 0.88); --vidro-forte: rgb(var(--tinta) / 0.97); --blur: none; }
 .btn, .cta, .ghost-escuro { display: inline-flex; align-items: center; justify-content: center; gap: var(--e2); min-height: 44px; padding: 0 20px; border: 1px solid transparent; border-radius: var(--pill); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background-color 0.4s var(--ease), border-color 0.4s var(--ease), transform 0.4s var(--ease); }
 .btn:active, .cta:active, .redondo:active { transform: scale(0.97); }
 .btn-claro, .cta { background: var(--texto); color: var(--fundo); }
@@ -66,6 +68,7 @@ h1, h2, h3 { margin: 0; font-family: var(--titulo); font-weight: 400; text-wrap:
 button.redondo:hover, a.redondo:hover { background: var(--leve); }
 .pilula { display: inline-flex; align-items: center; gap: var(--e2); height: var(--linha); padding: 0 20px; border-radius: var(--pill); font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; }
 .pilula:hover { background: rgb(var(--tinta) / 0.72); }
+.leve .pilula:hover { background: var(--vidro-forte); }
 /* tabs of equal width, so the highlight slides with a plain translateX */
 .abas { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
 .abas-ind { position: absolute; inset: var(--e1) auto var(--e1) var(--e1); width: calc((100% - 2 * var(--e1)) / var(--n, 4)); border-radius: var(--pill); background: var(--acento); transform: translateX(calc(var(--i) * 100%)); transition: transform 0.5s var(--ease); }
@@ -146,6 +149,8 @@ button.popup-x:hover { background: rgb(var(--tinta) / 0.9); }
 /* ---------- 1. opening ---------- */
 .abertura { position: absolute; inset: 0; z-index: 3; background: var(--fundo); transition: opacity var(--dur) var(--ease); }
 .abertura.some { opacity: 0; pointer-events: none; }
+/* the hero photo waits hidden under the opening: covered, it still counted as the page's largest paint, 1.5 s after what the visitor sees */
+.heroi-caixa:has(~ .abertura:not(.some)) { visibility: hidden; }
 .abertura img, .abertura video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .pular { position: absolute; right: var(--m); bottom: var(--pe); }
 
@@ -203,7 +208,7 @@ button.popup-x:hover { background: rgb(var(--tinta) / 0.9); }
 .amb { position: absolute; inset: 0; background: var(--fundo); overscroll-behavior: contain; }
 .amb-foto { position: absolute; inset: 0; }
 .amb .cartao .folha-mais { margin-top: var(--e3); font-size: 14px; }
-.cartao-btns { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e2); margin-top: var(--e4); }
+.cartao-btns { display: grid; gap: var(--e2); margin-top: var(--e4); }
 .cartao-btns .btn { padding: 0 10px; }
 .amb-doca { display: flex; align-items: center; padding: 3px; }
 .amb-doca p { min-width: 84px; margin: 0; font-size: 14px; font-weight: 500; text-align: center; }
@@ -421,6 +426,7 @@ input[type='range'] { width: 100%; height: 28px; margin: 0; accent-color: var(--
   .linha-dock { display: flex; justify-content: space-between; gap: var(--e2); }
   .linha-dock .pilula, .linha-dock .doca { position: relative; left: auto; bottom: auto; translate: none; }
   .linha-dock .pilula { padding: 0 16px; }
+  @media (max-width: 380px) { .amb-doca p { min-width: 62px; } } /* or the 360° button pushes the next arrow off the screen */
   .folha { position: relative; display: flex; flex-direction: column; min-height: 0; padding: 0 var(--e4) var(--e4); border: var(--borda); border-radius: var(--r3); background: var(--vidro); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); box-shadow: var(--sombra); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
   .puxador { position: sticky; z-index: 1; top: 0; display: block; flex: none; width: 100%; height: 30px; margin-bottom: -4px; padding: 0; border: 0; background: none; touch-action: none; }
   .puxador::after { content: ''; position: absolute; inset: 0 0 -14px; }

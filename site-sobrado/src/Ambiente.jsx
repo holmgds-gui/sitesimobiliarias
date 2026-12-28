@@ -5,7 +5,7 @@ import { Puxador, Troca, comodosDe, posNa, slugAndar, temFoto, useDeslize } from
 import { Espera, Icon } from './Secoes'
 
 // every room with a photo, ground floor first: the arrows go through both floors
-const Pano = lazy(() => import('./Pano')) // three.js loads only when the visitor asks for 360°
+const Pano = lazy(() => import('./Pano').catch(() => ({ default: () => null }))) // three.js loads only when the visitor asks for 360°
 
 const LISTA = ['Térreo', 'Superior'].flatMap((a) => comodosDe(a).filter(temFoto))
 const hash = (c) => `#ambiente/${idDe(c.nome)}`
@@ -42,7 +42,7 @@ export default function Ambiente({ id }) {
     <div className="amb">
       <div className="amb-foto"
         onTouchStart={(e) => { x0.current = e.touches[0].clientX }}
-        onTouchEnd={(e) => { const d = e.changedTouches[0].clientX - x0.current; if (!p360 && Math.abs(d) > 40) mover(d < 0 ? 1 : -1) }}>
+        onTouchEnd={(e) => { const d = e.changedTouches[0].clientX - x0.current; if (!(p360 && pano !== false) && Math.abs(d) > 40) mover(d < 0 ? 1 : -1) }}>
         <Troca chave={cid} vazio={<Espera />} foto={(f, p) => (
           <picture>
             <source media="(max-width: 760px) and (orientation: portrait)" srcSet={fotoUrl(f, true)} />
@@ -50,7 +50,7 @@ export default function Ambiente({ id }) {
           </picture>
         )} />
         {p360 && <Suspense fallback={null}><div className={'amb-pano' + (pano ? ' on' : '')}><Pano key={cid} id={cid} onPronto={setPano} /></div></Suspense>}
-        {p360 && pano === false && <p className="vidro amb-aviso">Este ambiente ainda não tem vista 360°</p>}
+        {p360 && pano === false && <p className="vidro amb-aviso" role="status">Este ambiente ainda não tem vista 360°</p>}
       </div>
       <div className="veu-baixo" />
 
@@ -67,7 +67,7 @@ export default function Ambiente({ id }) {
           <nav className="vidro doca amb-doca" aria-label="Trocar de ambiente">
             <a className="redondo amb-seta l" href={hash(vizinho(-1))} onClick={(e) => { e.preventDefault(); mover(-1) }} aria-label={`Anterior: ${vizinho(-1).nome}`}><Icon n="voltar" size={20} /></a>
             <p>{i + 1} de {n}</p>
-            <button className={'amb-360' + (p360 ? ' on' : '')} onClick={() => setP360(!p360)} aria-pressed={p360} title="Vista 360°: arraste para olhar em volta">360°</button>
+            <button className={'amb-360' + (p360 ? ' on' : '')} onClick={() => { setPano(null); setP360(!p360) }} aria-pressed={p360} title="Vista 360°: arraste para olhar em volta">360°</button>
             <a className="redondo amb-seta r" href={hash(vizinho(1))} onClick={(e) => { e.preventDefault(); mover(1) }} aria-label={`Seguinte: ${vizinho(1).nome}`}><Icon n="seta" size={20} /></a>
           </nav>
         </div>

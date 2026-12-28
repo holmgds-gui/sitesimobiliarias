@@ -228,3 +228,5 @@ Tarefas enviadas pelo A direto aos agentes, pelo Orca. Cada agente roda na próp
 - T26 — Blender: panoramas 360° dos cômodos (modo `pano`). Dono: AG (Antigravity), branch `tarefa/T26-pano`. Spec: `orientacao/spec-T26.md`. status: done (28/12, merge por A; 2ª passada T26b: olho no centro do cômodo)
 - T27 — Visualizador 360° na etapa Ambientes (`src/Pano.jsx`, botão 360° na doca). Dono: A. status: código na main (28/12); no ar com a T26 (28/12).
 - T28 — 3D do tour mais realista: água, sombras suaves, névoa, noite e vento. Dono: B (Claude), branch `tarefa/T28-realismo-3d`. status: done (28/12, merge por A; pior FPS no PC 95 com o Blender rodando; ver `handoff/T28.md`)
+- T29 — Desempenho: vidro opaco em máquina fraca, Lighthouse, correções do 360° e `gravar_apresentacao.py` sem o tour. Dono: B (Claude), branch `tarefa/T29-desempenho`. status: review (ver `handoff/T29.md`)
+- T30 — Mais respiro no celular e no PC; vidro que não desfocava no build corrigido. Dono: B (Claude), branch `tarefa/T29-desempenho` (a mesma da T29). status: review (ver `handoff/T30.md`)

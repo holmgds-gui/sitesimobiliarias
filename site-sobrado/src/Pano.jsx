@@ -10,7 +10,8 @@ export default function Pano({ id, onPronto }) {
 
   useEffect(() => {
     const el = caixa.current
-    const renderer = new THREE.WebGLRenderer({ antialias: false })
+    let renderer
+    try { renderer = new THREE.WebGLRenderer({ antialias: false }) } catch { onPronto?.(false); return } // no WebGL: the photo stays
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
     renderer.outputColorSpace = THREE.SRGBColorSpace
     el.appendChild(renderer.domElement)
@@ -23,7 +24,7 @@ export default function Pano({ id, onPronto }) {
     // SphereGeometry puts u = 0.5 at -x; turning it -90° puts the image centre straight ahead (-z)
     esfera.rotation.y = -Math.PI / 2
 
-    let yaw = 0, pitch = 0, vYaw = 0, vPitch = 0, mexeu = CALMO, raf = 0, vivo = true
+    let yaw = 0, pitch = 0, vYaw = 0, vPitch = 0, mexeu = CALMO, raf = 0, vivo = true, antes = performance.now()
     const tam = () => { const { clientWidth: w, clientHeight: h } = el; renderer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix() }
     tam(); const ro = new ResizeObserver(tam); ro.observe(el)
 
@@ -35,7 +36,7 @@ export default function Pano({ id, onPronto }) {
 
     // drag: pointer events cover mouse, pen and one finger; two fingers pinch the fov
     const dedos = new Map(); let pinca = 0
-    const baixo = (e) => { el.setPointerCapture(e.pointerId); dedos.set(e.pointerId, [e.clientX, e.clientY]); mexeu = true }
+    const baixo = (e) => { el.setPointerCapture(e.pointerId); dedos.set(e.pointerId, [e.clientX, e.clientY]); mexeu = true; vYaw = vPitch = 0 }
     const move = (e) => {
       const p = dedos.get(e.pointerId); if (!p) return
       if (dedos.size === 2) {
@@ -56,9 +57,12 @@ export default function Pano({ id, onPronto }) {
     el.addEventListener('wheel', roda, { passive: false })
 
     const olhar = new THREE.Vector3()
-    const quadro = () => {
-      if (!dedos.size) { yaw += vYaw; pitch += vPitch; vYaw *= 0.92; vPitch *= 0.92 } // inertia after the drag
-      if (!mexeu) yaw -= 0.0006 // slow turn until the first touch
+    const quadro = (agora) => {
+      const q = Math.min(4, Math.max(0, (agora - antes) / 16.7)); antes = agora // 1 at 60 Hz: same speed on every screen
+      if (!dedos.size) { yaw += vYaw * q; pitch += vPitch * q } // inertia after the drag
+      const freio = (dedos.size ? 0.75 : 0.92) ** q // a finger that stops before letting go leaves the view still
+      vYaw *= freio; vPitch *= freio
+      if (!mexeu) yaw -= 0.0006 * q // slow turn until the first touch
       pitch = THREE.MathUtils.clamp(pitch, -1.35, 1.35)
       olhar.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch))
       cam.lookAt(olhar); renderer.render(cena, cam); raf = requestAnimationFrame(quadro)
@@ -68,7 +72,8 @@ export default function Pano({ id, onPronto }) {
     return () => {
       vivo = false; cancelAnimationFrame(raf); ro.disconnect()
       el.removeEventListener('wheel', roda)
-      mat.map?.dispose(); mat.dispose(); geo.dispose(); renderer.dispose(); renderer.domElement.remove()
+      mat.map?.dispose(); mat.dispose(); geo.dispose(); renderer.dispose()
+      renderer.forceContextLoss(); renderer.domElement.remove() // one context per room, and a page may only hold about 16
     }
   }, [id])
 

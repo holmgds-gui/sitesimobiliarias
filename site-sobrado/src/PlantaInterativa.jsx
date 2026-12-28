@@ -41,7 +41,7 @@ export function Troca({ chave, foto, vazio }) {
 }
 
 // the glass card of a point: thumbnail, name, m² and one button, next to the point (`em` = its centre on screen, px)
-const PW = 248
+const PW = 272
 export const centro = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } }
 export function Popup({ em, foto, nome, info, ir, botao, onFechar }) {
   const raiz = useRef()
@@ -53,10 +53,11 @@ export function Popup({ em, foto, nome, info, ir, botao, onFechar }) {
     raiz.current.querySelector('a').focus({ preventScroll: true })
     return () => { removeEventListener('pointerdown', fora); removeEventListener('keydown', tecla); removeEventListener('resize', onFechar) }
   }, [])
-  const PH = innerHeight > 640 || innerHeight > innerWidth ? 268 : 138 // short windows drop the thumbnail (styles.css)
+  const PH = innerHeight > 640 || innerHeight > innerWidth ? 288 : 154 // short windows drop the thumbnail (styles.css)
   const acima = em.y - PH - 28 > 76 // above the point if it fits under the top bar, else below it
-  const x = Math.min(Math.max(em.x - PW / 2, 12), innerWidth - PW - 12)
-  const y = acima ? em.y - PH - 28 : Math.min(em.y + 28, innerHeight - PH - 84)
+  const lista = document.querySelector('.areas')?.getBoundingClientRect().left // on a PC the room list is a column on the right: stay off it
+  const x = Math.min(Math.max(em.x - PW / 2, 20), (lista > innerWidth / 2 ? lista + 8 : innerWidth) - PW - 20)
+  const y = acima ? em.y - PH - 28 : Math.min(em.y + 28, innerHeight - PH - 100)
   return (
     <div ref={raiz} className="vidro popup" role="dialog" aria-label={nome} style={{ left: x, top: y, width: PW, height: PH, transformOrigin: `${em.x - x}px ${acima ? '100%' : '0'}` }}>
       <img src={fotoUrl(foto, RETRATO)} alt="" />
@@ -141,19 +142,18 @@ export default function Plantas({ andar, corte }) {
       </figure>
 
       <div className="base" ref={base}>
-        <div className="linha-dock">
-          <a className="vidro pilula" href="#visao"><Icon n="casa" size={18} />Vista aérea</a>
-          <nav className="vidro abas doca pilulas-andar" aria-label="Pavimento" style={{ '--i': PLANTAS.indexOf(planta) }}>
-            <i className="abas-ind" />
-            {PLANTAS.map((p) => (
-              <a key={p.andar} href={`#plantas/${slugAndar(p.andar)}`} className={p === planta ? 'on' : ''} aria-current={p === planta ? 'page' : undefined}>{p.andar}</a>
-            ))}
-          </nav>
-        </div>
         <div className={'folha' + (folha ? ' aberta' : '')}>
           <Puxador aberta={folha} setAberta={setFolha} oque="dados e cômodos do andar" />
+          <div className="linha-dock">
+            <a className="vidro pilula" href="#visao"><Icon n="casa" size={18} />Vista aérea</a>
+            <nav className="vidro abas doca pilulas-andar" aria-label="Pavimento" style={{ '--i': PLANTAS.indexOf(planta) }}>
+              <i className="abas-ind" />
+              {PLANTAS.map((p) => (
+                <a key={p.andar} href={`#plantas/${slugAndar(p.andar)}`} className={p === planta ? 'on' : ''} aria-current={p === planta ? 'page' : undefined}>{p.andar}</a>
+              ))}
+            </nav>
+          </div>
           <aside className="vidro cartao">
-            <p className="trilha">{IMOVEL.nome} · <b>{IMOVEL.status}</b></p>
             <div className="cartao-topo"><h2>{planta.andar}</h2><p>Valor sob consulta</p></div>
             <dl className="dados folha-mais">
               <div><dt>Área interna</dt><dd>{areaInterna(planta.andar)} m²</dd></div>

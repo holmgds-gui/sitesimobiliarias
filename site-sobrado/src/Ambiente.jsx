@@ -62,17 +62,17 @@ export default function Ambiente({ id }) {
       </figure>
 
       <div className="base" ref={base}>
-        <div className="linha-dock">
-          <a className="vidro pilula" href={daPlanta}><Icon n="planta" size={18} /><span>Planta<span className="so-pc"> do {c.andar.toLowerCase()}</span></span></a>
-          <nav className="vidro doca amb-doca" aria-label="Trocar de ambiente">
-            <a className="redondo amb-seta l" href={hash(vizinho(-1))} onClick={(e) => { e.preventDefault(); mover(-1) }} aria-label={`Anterior: ${vizinho(-1).nome}`}><Icon n="voltar" size={20} /></a>
-            <p>{i + 1} de {n}</p>
-            <button className={'amb-360' + (p360 ? ' on' : '')} onClick={() => { setPano(null); setP360(!p360) }} aria-pressed={p360} title="Vista 360°: arraste para olhar em volta">360°</button>
-            <a className="redondo amb-seta r" href={hash(vizinho(1))} onClick={(e) => { e.preventDefault(); mover(1) }} aria-label={`Seguinte: ${vizinho(1).nome}`}><Icon n="seta" size={20} /></a>
-          </nav>
-        </div>
         <div className={'folha' + (folha ? ' aberta' : '')}>
           <Puxador aberta={folha} setAberta={setFolha} oque="descrição do ambiente" />
+          <div className="linha-dock">
+            <a className="vidro pilula" href={daPlanta}><Icon n="planta" size={18} /><span>Planta<span className="so-pc"> do {c.andar.toLowerCase()}</span></span></a>
+            <nav className="vidro doca amb-doca" aria-label="Trocar de ambiente">
+              <a className="redondo amb-seta l" href={hash(vizinho(-1))} onClick={(e) => { e.preventDefault(); mover(-1) }} aria-label={`Anterior: ${vizinho(-1).nome}`}><Icon n="voltar" size={20} /></a>
+              <p>{i + 1} de {n}</p>
+              <a className="redondo amb-seta r" href={hash(vizinho(1))} onClick={(e) => { e.preventDefault(); mover(1) }} aria-label={`Seguinte: ${vizinho(1).nome}`}><Icon n="seta" size={20} /></a>
+              <button className={'amb-360' + (p360 ? ' on' : '')} onClick={() => { setPano(null); setP360(!p360) }} aria-pressed={p360} title="Vista 360°: arraste para olhar em volta">360°</button>
+            </nav>
+          </div>
           <aside className="vidro cartao">
             <div className="cartao-topo" aria-live="polite"><h2>{c.nome}</h2><p>{m2(c.area)} m² · {c.andar}</p></div>
             {DESC[c.nome] && <p className="folha-mais">{DESC[c.nome]}</p>}

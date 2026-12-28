@@ -155,6 +155,8 @@ button.popup-x:hover { background: rgb(var(--tinta) / 0.9); }
 /* the hero photo waits hidden under the opening: covered, it still counted as the page's largest paint, 1.5 s after what the visitor sees */
 .heroi-caixa:has(~ .abertura:not(.some)) { visibility: hidden; }
 .abertura img, .abertura video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.abertura img { transition: opacity 0.25s linear; }
+.abertura img.some { opacity: 0; }
 .pular { position: absolute; right: var(--m); bottom: var(--pe); }
 
 /* ---------- 2. overview (hero) ---------- */
@@ -192,7 +194,7 @@ button.popup-x:hover { background: rgb(var(--tinta) / 0.9); }
 .planta { position: absolute; left: 50%; top: 50%; width: max(100%, 100dvh * 16 / 9); aspect-ratio: 16 / 9; margin: 0; transform: translate(-50%, -50%); }
 .planta-veu { position: absolute; inset: 0; pointer-events: none; transition: opacity 0.6s var(--ease); background: radial-gradient(ellipse 62% 68% at 46% 50%, transparent 40%, rgb(var(--tinta) / 0.05) 52%, rgb(var(--tinta) / 0.2) 66%, rgb(var(--tinta) / 0.42) 82%, rgb(var(--tinta) / 0.62) 100%); }
 /* the cut video plays over the plan, frame for frame, and fades out onto the photo */
-.corte-tela { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.45s var(--ease); }
+.corte-tela { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.3s linear; }
 .corte-tela.some { opacity: 0; }
 .fase-video .planta-veu { opacity: 0; }
 .plantas .vidro:not(.popup), .plantas .puxador { transition: opacity 0.6s var(--ease), background-color 0.4s var(--ease); }
@@ -519,6 +521,24 @@ input[type='range'] { width: 100%; height: 28px; margin: 0; accent-color: var(--
 .amb-pano.on { opacity: 1; }
 .amb-pano:active { cursor: grabbing; }
 .pano, .pano canvas { width: 100%; height: 100%; display: block; }
+.pano { position: relative; overflow: hidden; }
+.pano canvas { transition: filter 0.45s var(--ease); }
+.pano.indo canvas { filter: blur(9px); }
+.pano .pano-antes { position: absolute; inset: 0; animation: pano-some 0.5s var(--ease) both; }
+.pano .pano-antes.foi { filter: blur(9px); }
+@keyframes pano-some { to { opacity: 0; filter: blur(14px); } }
+/* T32: where one can walk to. The button's own origin is the point (Pano.jsx moves it with the camera) */
+.passo { position: absolute; left: -60px; top: -24px; width: 120px; display: grid; justify-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--texto); font-size: 13px; font-weight: 600; animation: aparece 0.4s var(--ease); }
+.passo i { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; transition: background-color 0.3s var(--ease), color 0.3s var(--ease); }
+.passo .ico { rotate: -90deg; }
+/* at the edge the name goes beside the circle: three of them fit between the panels of a short phone */
+.passo[data-lado='d'] span { position: absolute; right: 90px; top: 12px; }
+.passo[data-lado='e'] span { position: absolute; left: 90px; top: 12px; }
+.passo[data-lado='d'] .ico { rotate: 0deg; }
+.passo[data-lado='e'] .ico { rotate: 180deg; }
+.passo span { padding: 3px 10px; border-radius: var(--pill); background: rgb(var(--tinta) / 0.8); white-space: nowrap; }
+.passo:hover i, .passo:focus-visible i { background: var(--acento); color: var(--fundo); }
+.sem-pontos .passo { display: none; }
 .amb-360 { height: 44px; margin: 0 2px 0 var(--e2); padding: 0 18px; border: var(--borda); border-radius: var(--pill); background: transparent; color: var(--texto); font: 600 14px var(--sans); cursor: pointer; transition: background 0.3s var(--ease), color 0.3s var(--ease); }
 .amb-360.on { background: var(--acento); border-color: transparent; color: rgb(var(--tinta)); }
 .amb-aviso { position: absolute; left: 50%; top: 50%; translate: -50% -50%; margin: 0; padding: var(--e3) var(--e5); border-radius: var(--pill); font-size: 14px; }

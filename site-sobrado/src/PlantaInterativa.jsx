@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AREA_EXTERNA, CAMS, COMODOS, IMOVEL, PLANTAS, fotoUrl, idDe, m2, zap } from './dados'
-import { CALMO, RETRATO, carregarVideo } from './midia'
+import { CALMO, FADE, RETRATO, carregarVideo, decodificada, pontas } from './midia'
 import { Icon } from './Secoes'
 
 // where a point of the model (three.js coords) lands on a 16:9 render of camera `cam` (eye, alvo, vertical fov), in %
@@ -89,26 +89,35 @@ export function useDeslize(aberta) {
 }
 
 // T21/T22: coming from the hero, the house "opens" (corte.mp4: roof and upper floor rise and fade, the camera lands on the
-// plan camera). It plays exactly over the plan image, whose photo is its last frame, and then fades out. Not downloaded in
-// time, or missing: the stage just crossfades
+// plan camera). It plays exactly over the plan image, whose photo is its last frame, and fades out over it in the last
+// 0.3 s; the hero photo (same camera as the first frame) covers it until it moves, so both ends are as sharp
+// as the photos. Not downloaded in time, or missing: the stage just crossfades
 function Corte({ nome, onSome, onFim }) {
   const v = useRef()
-  const [some, setSome] = useState(false)
+  const [some, setSome] = useState(false), [andou, setAndou] = useState(false)
   useEffect(() => {
     const el = v.current
-    let vivo = true
-    const fim = () => { if (vivo) { vivo = false; setSome(true); onSome(); setTimeout(onFim, 450) } }
+    let vivo = true, parar
+    const planta = () => decodificada(el.closest('.planta').querySelector('.troca img'))
+    const fim = () => { if (vivo) { vivo = false; setSome(true); onSome(); setTimeout(onFim, FADE) } }
+    const chegou = () => planta().then(fim)
     const desiste = setTimeout(fim, 1500)
     carregarVideo(nome).then((url) => {
       if (!vivo) return
       el.src = url
       el.onplaying = () => clearTimeout(desiste)
-      el.onended = fim
+      el.onended = chegou
+      parar = pontas(el, () => { setAndou(true); planta() }, chegou)
       el.play().catch(fim)
     }, fim)
-    return () => { vivo = false; clearTimeout(desiste) }
+    return () => { vivo = false; parar?.(); clearTimeout(desiste) }
   }, [])
-  return <video ref={v} className={'corte-tela' + (some ? ' some' : '')} poster="/video/corte.jpg" muted playsInline aria-hidden="true" />
+  return (
+    <>
+      <video ref={v} className={'corte-tela' + (some ? ' some' : '')} muted playsInline aria-hidden="true" />
+      <img className={'corte-tela' + (andou || some ? ' some' : '')} src="/video/heroi.jpg" alt="" />
+    </>
+  )
 }
 
 // 3. Floor plans: the plan fills the stage; the floor's data, the room list and the floor switch float over it in glass

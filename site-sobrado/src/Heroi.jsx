@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CAMS, COMODOS, ETIQUETAS, IMOVEL, camDe, m2 } from './dados'
-import { CALMO, RETRATO, carregarVideo } from './midia'
+import { CALMO, FADE, RETRATO, carregarVideo, decodificada, pontas } from './midia'
 import { Popup, areaInterna, centro, projetar } from './PlantaInterativa'
 import { Icon } from './Secoes'
 
@@ -9,15 +9,20 @@ import { Icon } from './Secoes'
 export function Abertura({ onFim }) {
   const v = useRef(), poster = useRef()
   const [some, setSome] = useState(0) // fade-out length in ms, 0 = still showing
+  const [andou, setAndou] = useState(false) // the video is moving: the poster over it fades
   const fim = useRef(null)
   fim.current = (ms) => { if (!some) { setSome(ms); setTimeout(onFim, ms) } }
   useEffect(() => {
-    let vivo = true
+    let vivo = true, parar
+    const heroi = () => decodificada(poster.current?.closest('.etapa').querySelector('.heroi-caixa img'))
     const tocar = ([url, exato]) => {
       const el = v.current
       if (!vivo || !el) return
       el.src = url
-      el.onended = () => fim.current(exato ? 300 : 600) // the approach ends on the hero itself: a short fade is enough
+      const chegou = () => heroi().then(() => vivo && fim.current(exato ? FADE : 600))
+      el.onended = chegou
+      // the approach ends on the hero itself: the sharp photo comes in over the last frames
+      parar = pontas(el, () => { setAndou(true); heroi() }, () => exato && chegou())
       el.play().catch(() => fim.current(600))
     }
     // the poster paints first: it is the LCP, and a video frame shown before it would take that place
@@ -27,13 +32,13 @@ export function Abertura({ onFim }) {
     if (document.readyState === 'complete') comecar()
     else addEventListener('load', comecar, { once: true })
     const limite = setTimeout(() => vivo && !v.current?.currentTime && fim.current(600), 9000) // slow network: don't hold the visitor
-    return () => { vivo = false; clearTimeout(limite); removeEventListener('load', comecar) }
+    return () => { vivo = false; parar?.(); clearTimeout(limite); removeEventListener('load', comecar) }
   }, [])
   return (
     <div className={'abertura' + (some ? ' some' : '')} style={{ '--dur': `${some}ms` }}>
-      {/* the poster is its own image (the first paint and LCP); the video plays over it once downloaded */}
-      <img ref={poster} src="/video/inicio.jpg" alt="" fetchPriority="high" />
+      {/* the poster is its own image (the first paint and LCP); it stays over the video until that one moves */}
       <video ref={v} muted playsInline preload="none" aria-hidden="true" />
+      <img ref={poster} className={andou ? 'some' : ''} src="/video/inicio.jpg" alt="" fetchPriority="high" />
       <button className="vidro pilula pular" onClick={() => fim.current(400)}>Pular</button>
     </div>
   )
@@ -63,7 +68,7 @@ export function Visao({ abertura }) {
 
   useEffect(() => { // while the visitor looks at the hero, fetch the cut videos so "Plantas" starts at once
     if (abertura || CALMO) return
-    const t = setTimeout(() => { carregarVideo('corte').catch(() => {}); carregarVideo('corte_superior').catch(() => {}) }, 1200)
+    const t = setTimeout(() => { carregarVideo('corte').catch(() => {}); carregarVideo('corte_superior').catch(() => {}); new Image().src = '/video/heroi.jpg' }, 1200) // the cut starts on this photo, on phones too
     return () => clearTimeout(t)
   }, [abertura])
 

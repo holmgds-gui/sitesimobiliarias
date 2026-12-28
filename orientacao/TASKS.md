@@ -230,4 +230,4 @@ Tarefas enviadas pelo A direto aos agentes, pelo Orca. Cada agente roda na próp
 - T28 — 3D do tour mais realista: água, sombras suaves, névoa, noite e vento. Dono: B (Claude), branch `tarefa/T28-realismo-3d`. status: done (28/12, merge por A; pior FPS no PC 95 com o Blender rodando; ver `handoff/T28.md`)
 - T29 — Desempenho: vidro opaco em máquina fraca, Lighthouse, correções do 360° e `gravar_apresentacao.py` sem o tour. Dono: B (Claude), branch `tarefa/T29-desempenho`. status: done (28/12, merge e deploy por A; ver `handoff/T29.md`)
 - T30 — Mais respiro no celular e no PC; vidro que não desfocava no build corrigido. Dono: B (Claude), branch `tarefa/T29-desempenho` (a mesma da T29). status: done (28/12, merge e deploy por A; ver `handoff/T30.md`)
-- T31 — Vídeos de transição na mesma resolução das fotos (pedido do dono). Dono: AG. status: doing
+- T31 — Vídeos de transição na mesma resolução das fotos (pedido do dono). Dono: AG, branch `tarefa/T31-videos-hd`. status: review (ver `handoff/T31.md`)

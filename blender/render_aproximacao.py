@@ -2,9 +2,9 @@
 # tilts until it is the "heroi" camera of cameras.json; the last frame matches public/video/heroi.jpg (heroi_celular.jpg
 # for the upright phone version, which uses the camera's "retrato" fov). Same look as the hero (blender/t23/visual.py).
 #   blender -b sobrado.blend -P render_aproximacao.py -- previa                 -> 6 frames of each version, 64 samples
-#   blender -b sobrado.blend -P render_aproximacao.py -- quadros h|v [--economico] -> every frame, PNG (resumes where it stopped)
+#   blender -b sobrado.blend -P render_aproximacao.py -- quadros h|v [--economico] [--amostras 64] -> every frame, PNG (resumes where it stopped)
 #   blender -b -P render_aproximacao.py -- codificar [h] [v]                       -> site-sobrado/public/video/aproximacao*.mp4
-#     h / v: quality per version, LOW|MEDIUM|VERYLOW|LOWEST or a fixed bitrate in kbps (e.g. codificar VERYLOW 2900)
+#     h / v: quality per version, HIGH|MEDIUM|LOW|VERYLOW|LOWEST or a fixed bitrate in kbps (e.g. codificar HIGH 6000)
 import bpy, math, os, sys
 from mathutils import Vector
 
@@ -14,7 +14,7 @@ modo = args[0]
 N = 150  # 5 s at 30 fps
 ALTURA = 300.0
 SAIDA = os.path.join(AQUI, '..', 'site-sobrado', 'public', 'video')
-VERSOES = {'h': ('video_quadros_aprox', (1280, 720), 'aproximacao.mp4'), 'v': ('video_quadros_aprox_v', (720, 1280), 'aproximacao_celular.mp4')}
+VERSOES = {'h': ('video_quadros_aprox', (2560, 1440), 'aproximacao.mp4'), 'v': ('video_quadros_aprox_v', (1080, 1920), 'aproximacao_celular.mp4')}
 PREVIA = (1, 30, 60, 150)
 
 def suave(a, b, t):  # smoothstep of t between a and b
@@ -39,7 +39,8 @@ if modo in ('previa', 'quadros'):
     H = next(c for c in g['json'].load(open(g['CAMERAS'], encoding='utf-8')) if c['id'] == 'heroi')
     g['andares']('casa'); g['hora']('dia'); visual.aplicar(cd)
     s.view_settings.exposure += H.get('exposicao', 0)
-    s.cycles.samples = 64 if modo == 'previa' else 48; s.cycles.denoising_use_gpu = True
+    amostras = int(args[args.index('--amostras') + 1]) if '--amostras' in args else 64
+    s.cycles.samples = amostras; s.cycles.denoising_use_gpu = True
     if '--economico' in args: s.cycles.texture_limit_render = '2048'   # RAM: the textures are most of it
     s.cycles.transparent_max_bounces = max(s.cycles.transparent_max_bounces, 24)
     # the T19 aerial haze and the far-grass fade are tuned for a camera ~35 m away: scale them with the distance,
@@ -84,12 +85,15 @@ if modo in ('previa', 'quadros'):
             for f in PREVIA:
                 s.frame_set(f); s.render.filepath = os.path.join(pasta, f'{f:04d}.png')
                 bpy.ops.render.render(write_still=True); print('APROX', v, f, flush=True)
+        elif '--so-quadro' in args:
+            f = int(args[args.index('--so-quadro') + 1]); s.frame_set(f)
+            s.render.filepath = os.path.join(pasta, f'{f:04d}.png'); bpy.ops.render.render(write_still=True)
         else:
             s.render.use_persistent_data = '--economico' not in args   # --economico: less RAM, slower
             s.render.filepath = os.path.join(pasta, '####'); bpy.ops.render.render(animation=True)
-else:  # codificar: H.264, a keyframe every 2 frames so the site can scrub it with the scroll
+else:  # codificar: H.264, GOP 24 for quality/size
     for i, (v, (pasta, (w, h), nome)) in enumerate(VERSOES.items()):
-        crf = args[1 + i] if len(args) > 1 + i else args[1] if len(args) > 1 else 'LOW'
+        crf = args[1 + i] if len(args) > 1 + i else args[1] if len(args) > 1 else 'HIGH'
         pasta = os.path.join(AQUI, pasta)
         if not os.path.isdir(pasta): continue
         quadros = sorted(f for f in os.listdir(pasta) if f.endswith('.png'))
@@ -102,10 +106,17 @@ else:  # codificar: H.264, a keyframe every 2 frames so the site can scrub it wi
         st.frame_final_duration = len(quadros)
         if hasattr(s.render.image_settings, 'media_type'): s.render.image_settings.media_type = 'VIDEO'
         s.render.image_settings.file_format = 'FFMPEG'
-        ff = s.render.ffmpeg; ff.format = 'MPEG4'; ff.codec = 'H264'; ff.constant_rate_factor = 'NONE' if crf.isdigit() else crf   # aproximacao <= 3 MB, celular <= 2 MB
+        ff = s.render.ffmpeg; ff.format = 'MPEG4'; ff.codec = 'H264'; ff.constant_rate_factor = 'NONE' if crf.isdigit() else crf
         if crf.isdigit(): ff.video_bitrate = ff.minrate = int(crf); ff.maxrate = int(crf) * 3 // 2; ff.buffersize = 2 * int(crf)
-        ff.ffmpeg_preset = 'GOOD'; ff.gopsize = 2; ff.max_b_frames = 0; ff.audio_codec = 'NONE'
+        ff.ffmpeg_preset = 'GOOD'; ff.gopsize = 24; ff.audio_codec = 'NONE'
         s.render.filepath = os.path.join(SAIDA, nome); s.render.use_file_extension = False
         with bpy.context.temp_override(scene=s):
             bpy.ops.render.render(animation=True, scene=s.name)
         print('VIDEO', nome, os.path.getsize(os.path.join(SAIDA, nome)) // 1024, 'KB', flush=True)
+        if quadros:
+            import subprocess
+            thumb = 'inicio.jpg' if v == 'h' else 'inicio_celular.jpg'
+            subprocess.run([r'F:\Projetos\Ferramentas\ComfyUI\venv\Scripts\python.exe', '-c',
+                "from PIL import Image; import sys; Image.open(sys.argv[1]).convert('RGB').save(sys.argv[2], quality=88)",
+                os.path.join(pasta, quadros[0]), os.path.join(SAIDA, thumb)], check=True)
+            print('THUMB', thumb, os.path.getsize(os.path.join(SAIDA, thumb)) // 1024, 'KB', flush=True)

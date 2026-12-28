@@ -1,7 +1,7 @@
 # T21: the house "opens" (as in the wearebrand reel): from a 3/4 aerial view the camera glides to the planta-terreo camera while
 # the roof and the upper floor rise ~4 m and fade out. The last frame matches public/ambientes/planta-terreo.jpg.
 #   blender -b sobrado.blend -P render_corte.py -- previa [--amostras 64]        -> 6 frames, 960x540, in blender/video_quadros_corte_previa
-#   blender -b sobrado.blend -P render_corte.py -- quadros                       -> every frame, 1280x720 PNG (resumes where it stopped)
+#   blender -b sobrado.blend -P render_corte.py -- quadros [--amostras 64]       -> every frame, 1920x1080 PNG (resumes where it stopped)
 #   blender -b -P render_corte.py -- codificar                                    -> site-sobrado/public/video/corte*.mp4 + corte.jpg
 # T23: add --superior to any mode for corte_superior*.mp4 (from the 'heroi' camera, only the roof opens, ends on planta-superior)
 # Nothing is saved to the .blend: the fade nodes and the animation exist only in this run.
@@ -12,7 +12,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['previa']
 modo = args[0]
 SUP = '--superior' in args   # T23: from the 'heroi' camera only the roof rises and fades, ending on planta-superior
-amostras = int(args[args.index('--amostras') + 1]) if '--amostras' in args else (64 if modo == 'previa' else 48)
+amostras = int(args[args.index('--amostras') + 1]) if '--amostras' in args else 64
 N = 120  # 4 s at 30 fps
 PASTA = os.path.join(AQUI, 'video_quadros_corte' + ('_sup' if SUP else '') + ('_previa' if modo == 'previa' else ''))
 SAIDA = os.path.join(AQUI, '..', 'site-sobrado', 'public', 'video')
@@ -55,11 +55,11 @@ if modo in ('previa', 'quadros'):
 
     eye0, alvo0, eye1, alvo1 = t2b(INICIO['eye']), t2b(INICIO['alvo']), t2b(FIM['eye']), t2b(FIM['alvo'])
     fov0, fov1 = INICIO['fov'], FIM['fov']
-    if SUP:   # the T23 look (as in heroi.jpg); its warmer sun eases back to the file's, so the last frame matches the plan photo
-        sys.path.insert(0, os.path.join(AQUI, 't23')); import visual
-        nev = visual.ent(s.compositing_node_group.nodes['T19c_mix'], 'B'); nev0 = tuple(nev.default_value)   # the haze tone eases back too
-        sol = bpy.data.objects.get('Sol'); sol0 = (sol.data.energy, tuple(sol.data.color)) if sol else None
-        visual.aplicar(cd); sol1 = (sol.data.energy, tuple(sol.data.color)) if sol else None; nev1 = tuple(nev.default_value)
+    # the T23 look (as in heroi.jpg) at frame 1; its warmer sun and haze tone ease back to the file's, so the last frame matches the plan photo
+    sys.path.insert(0, os.path.join(AQUI, 't23')); import visual
+    nev = visual.ent(s.compositing_node_group.nodes['T19c_mix'], 'B'); nev0 = tuple(nev.default_value)
+    sol = bpy.data.objects.get('Sol'); sol0 = (sol.data.energy, tuple(sol.data.color)) if sol else None
+    visual.aplicar(cd); sol1 = (sol.data.energy, tuple(sol.data.color)) if sol else None; nev1 = tuple(nev.default_value)
     cam.rotation_mode = 'QUATERNION'
     for f in range(1, N + 1):
         t = (f - 1) / (N - 1); k = suave(0, 1, t)
@@ -70,11 +70,10 @@ if modo in ('previa', 'quadros'):
         cd.dof.focus_distance = (alvo - eye).length; cd.dof.aperture_fstop = 2.8
         for p in ('location', 'rotation_quaternion'): cam.keyframe_insert(p, frame=f)
         cd.keyframe_insert('lens', frame=f); cd.dof.keyframe_insert('focus_distance', frame=f)
-        if SUP and sol:
+        if sol:
             sol.data.energy = sol1[0] + (sol0[0] - sol1[0]) * k; sol.data.color = [a1 + (a0 - a1) * k for a0, a1 in zip(sol0[1], sol1[1])]
             sol.data.keyframe_insert('energy', frame=f); sol.data.keyframe_insert('color', frame=f)
-        if SUP:
-            nev.default_value = [a1 + (a0 - a1) * k for a0, a1 in zip(nev0, nev1)]; nev.keyframe_insert('default_value', frame=f)
+        nev.default_value = [a1 + (a0 - a1) * k for a0, a1 in zip(nev0, nev1)]; nev.keyframe_insert('default_value', frame=f)
         h = suave(0.08, 0.55, t); a = 1 - suave(0.40, 0.85, t)   # rise first (~3 m by the time it starts fading), then vanish
         for r, dz in sobe.items():
             r.delta_location = (0, 0, dz * h); r.keyframe_insert('delta_location', frame=f)
@@ -85,19 +84,22 @@ if modo in ('previa', 'quadros'):
                 o.color[3] = a; o.keyframe_insert('color', index=3, frame=f)
     s.frame_start, s.frame_end = 1, N
     s.render.fps = 30
-    s.render.resolution_x, s.render.resolution_y = (960, 540) if modo == 'previa' else (1280, 720)
+    s.render.resolution_x, s.render.resolution_y = (960, 540) if modo == 'previa' else (1920, 1080)
     s.render.image_settings.file_format = 'PNG'; s.render.use_overwrite = False
     os.makedirs(PASTA, exist_ok=True)
     if modo == 'previa':
         for f in (1, 24, 48, 72, 96, 120):
             s.frame_set(f); s.render.filepath = os.path.join(PASTA, f'{f:04d}.png')
             bpy.ops.render.render(write_still=True); print('CORTE quadro', f, flush=True)
+    elif '--so-quadro' in args:
+        f = int(args[args.index('--so-quadro') + 1]); s.frame_set(f)
+        s.render.filepath = os.path.join(PASTA, f'{f:04d}.png'); bpy.ops.render.render(write_still=True)
     else:
         s.render.use_persistent_data = '--economico' not in args
         s.render.filepath = os.path.join(PASTA, '####'); bpy.ops.render.render(animation=True)
-else:  # codificar: H.264, a keyframe every 2 frames so the site can scrub it with the scroll
+else:  # codificar: H.264, GOP 24 for quality/size
     base, q = ('corte_superior', 'video_quadros_corte_sup') if SUP else ('corte', 'video_quadros_corte')
-    for nome, pasta, (w, h) in ((base + '.mp4', q, (1280, 720)), (base + '_celular.mp4', q, (854, 480))):  # phones show the plan in 16:9 too: same frames, smaller
+    for nome, pasta, (w, h) in ((base + '.mp4', q, (1920, 1080)), (base + '_celular.mp4', q, (1280, 720))):  # phones show the plan in 16:9 too: same frames, smaller
         pasta = os.path.join(AQUI, pasta)
         if not os.path.isdir(pasta): continue
         quadros = sorted(f for f in os.listdir(pasta) if f.endswith('.png'))
@@ -110,9 +112,17 @@ else:  # codificar: H.264, a keyframe every 2 frames so the site can scrub it wi
         st.frame_final_duration = len(quadros)
         if hasattr(s.render.image_settings, 'media_type'): s.render.image_settings.media_type = 'VIDEO'
         s.render.image_settings.file_format = 'FFMPEG'
-        ff = s.render.ffmpeg; ff.format = 'MPEG4'; ff.codec = 'H264'; ff.constant_rate_factor = next((a for a in args if a in ('MEDIUM', 'LOW', 'VERYLOW', 'LOWEST')), 'LOW')  # size: corte <= 2.5 MB, celular <= 1.5 MB
-        ff.ffmpeg_preset = 'GOOD'; ff.gopsize = 2; ff.max_b_frames = 0; ff.audio_codec = 'NONE'
+        ff = s.render.ffmpeg; ff.format = 'MPEG4'; ff.codec = 'H264'; ff.constant_rate_factor = next((a for a in args if a in ('HIGH', 'MEDIUM', 'LOW', 'VERYLOW', 'LOWEST')), 'HIGH')
+        ff.ffmpeg_preset = 'GOOD'; ff.gopsize = 24; ff.audio_codec = 'NONE'
         s.render.filepath = os.path.join(SAIDA, nome); s.render.use_file_extension = False
         with bpy.context.temp_override(scene=s):
             bpy.ops.render.render(animation=True, scene=s.name)
         print('VIDEO', nome, os.path.getsize(os.path.join(SAIDA, nome)) // 1024, 'KB', flush=True)
+    if not SUP and os.path.isdir(os.path.join(AQUI, q)):
+        quadros = sorted(f for f in os.listdir(os.path.join(AQUI, q)) if f.endswith('.png'))
+        if quadros:
+            import subprocess
+            subprocess.run([r'F:\Projetos\Ferramentas\ComfyUI\venv\Scripts\python.exe', '-c',
+                "from PIL import Image; import sys; Image.open(sys.argv[1]).convert('RGB').save(sys.argv[2], quality=85)",
+                os.path.join(AQUI, q, quadros[0]), os.path.join(SAIDA, 'corte.jpg')], check=True)
+            print('THUMB corte.jpg', os.path.getsize(os.path.join(SAIDA, 'corte.jpg')) // 1024, 'KB', flush=True)

@@ -224,6 +224,6 @@ Tarefas enviadas pelo A direto aos agentes, pelo Orca. Cada agente roda na próp
 - T24 — Conferir/corrigir o `drone_celular.mp4` (mesmo bug de recorte central do corte, ver `handoff/T23.md`). Dono: AG (Antigravity), branch `tarefa/T24-drone-celular`. status: done (17/12, merge e deploy por A; ver `handoff/T24.md`).
 
 ## Rodada 28/12 — referências Vexos (reels em `referencias/reels2812/`)
-- T25 — Interface imersiva no estilo Vexos + checklist de polimento (17 itens) + correções do celular. Dono: B (Claude), branch `tarefa/T25-imersivo`. Spec: `orientacao/spec-T25.md`. status: review (ver `handoff/T25.md`)
+- T25 — Interface imersiva no estilo Vexos + checklist de polimento (17 itens) + correções do celular. Dono: B (Claude), branch `tarefa/T25-imersivo`. Spec: `orientacao/spec-T25.md`. status: done (28/12, merge por A; ver `handoff/T25.md`)
 - T26 — Blender: panoramas 360° dos cômodos (modo `pano`). Dono: AG (Antigravity), branch `tarefa/T26-pano`. Spec: `orientacao/spec-T26.md`. status: doing
 - T27 — Visualizador 360° na etapa Ambientes (pontos para andar entre cômodos). Dono: A/B, depois de T25 e T26.

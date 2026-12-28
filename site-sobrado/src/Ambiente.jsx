@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { DESC, PLANTAS, fotoUrl, idDe, m2, zap } from './dados'
-import { RETRATO } from './midia'
 import { Puxador, Troca, comodosDe, posNa, slugAndar, temFoto, useDeslize } from './PlantaInterativa'
 import { Espera, Icon } from './Secoes'
 
@@ -22,11 +21,11 @@ export default function Ambiente({ id }) {
   const x0 = useRef(null)
   const [p360, setP360] = useState(false) // T27: 360° view on, kept while moving between rooms
   const [pano, setPano] = useState(null) // this room's pano: null loading, true shown, false missing
-  useEffect(() => setPano(null), [cid])
+  useEffect(() => setPano((v) => v || null), [cid]) // shown: the old view stays until the next one is ready
   const vizinho = (d) => LISTA[(i + d + n) % n]
   const mover = (d) => location.replace(hash(vizinho(d)))
 
-  useEffect(() => { new Image().src = fotoUrl(idDe(vizinho(1).nome), RETRATO) }, [cid]) // the next one is ready when the arrow is pressed
+  useEffect(() => { new Image().src = fotoUrl(idDe(vizinho(1).nome), matchMedia('(orientation: portrait)').matches) }, [cid]) // the next one is ready when the arrow is pressed
   useEffect(() => {
     const tecla = (e) => {
       if (document.querySelector('.gaveta-fundo')) return // the details drawer is open over this stage
@@ -45,11 +44,11 @@ export default function Ambiente({ id }) {
         onTouchEnd={(e) => { const d = e.changedTouches[0].clientX - x0.current; if (!(p360 && pano !== false) && Math.abs(d) > 40) mover(d < 0 ? 1 : -1) }}>
         <Troca chave={cid} vazio={<Espera />} foto={(f, p) => (
           <picture>
-            <source media="(max-width: 760px) and (orientation: portrait)" srcSet={fotoUrl(f, true)} />
+            <source media="(orientation: portrait)" srcSet={fotoUrl(f, true)} />
             <img {...p} src={fotoUrl(f)} alt={f === cid ? `${c.nome}: imagem realista do ambiente` : ''} />
           </picture>
         )} />
-        {p360 && <Suspense fallback={null}><div className={'amb-pano' + (pano ? ' on' : '')}><Pano key={cid} id={cid} onPronto={setPano} /></div></Suspense>}
+        {p360 && <Suspense fallback={null}><div className={'amb-pano' + (pano ? ' on' : '')}><Pano id={cid} onPronto={setPano} onIr={(para) => location.replace(`#ambiente/${para}`)} /></div></Suspense>}
         {p360 && pano === false && <p className="vidro amb-aviso" role="status">Este ambiente ainda não tem vista 360°</p>}
       </div>
       <div className="veu-baixo" />

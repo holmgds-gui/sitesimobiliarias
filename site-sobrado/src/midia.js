@@ -9,3 +9,17 @@ const cache = {}
 export const carregarVideo = (nome) => (cache[nome] ??= fetch(`/video/${nome}${MOBILE ? '_celular' : ''}.mp4`)
   .then((r) => (r.ok && r.headers.get('content-type')?.startsWith('video/') ? r.blob() : Promise.reject(new Error(`sem ${nome}`))))
   .then((b) => URL.createObjectURL(b)))
+
+// T32: the sharp photo covers both ends of a video. Calls `andou` once the picture starts to move and `quase` 0.3 s before
+// the end (frame by frame: timeupdate only fires every 250 ms); returns the function that stops watching
+export const FADE = 300
+export function pontas(el, andou, quase) {
+  let raf = requestAnimationFrame(function ver() {
+    if (el.currentTime > 0.05) { andou?.(); andou = null }
+    if (el.duration - el.currentTime <= FADE / 1000) return quase()
+    raf = requestAnimationFrame(ver)
+  })
+  return () => cancelAnimationFrame(raf)
+}
+// the photo is decoded, so the video can fade out over it without a blank frame; a slow or broken one holds the last frame 1.5 s at most
+export const decodificada = (img) => Promise.race([img ? img.decode().catch(() => {}) : null, new Promise((r) => setTimeout(r, 1500))])

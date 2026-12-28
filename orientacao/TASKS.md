@@ -231,3 +231,4 @@ Tarefas enviadas pelo A direto aos agentes, pelo Orca. Cada agente roda na próp
 - T29 — Desempenho: vidro opaco em máquina fraca, Lighthouse, correções do 360° e `gravar_apresentacao.py` sem o tour. Dono: B (Claude), branch `tarefa/T29-desempenho`. status: done (28/12, merge e deploy por A; ver `handoff/T29.md`)
 - T30 — Mais respiro no celular e no PC; vidro que não desfocava no build corrigido. Dono: B (Claude), branch `tarefa/T29-desempenho` (a mesma da T29). status: done (28/12, merge e deploy por A; ver `handoff/T30.md`)
 - T31 — Vídeos de transição na mesma resolução das fotos (pedido do dono). Dono: AG. status: doing
+- T32 — Transições sem perda de nitidez (fotos em alta nas pontas dos vídeos) + pontos para andar dentro do 360°. Dono: B (Claude). status: doing

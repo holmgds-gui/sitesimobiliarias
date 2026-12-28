@@ -225,7 +225,7 @@ Tarefas enviadas pelo A direto aos agentes, pelo Orca. Cada agente roda na próp
 
 ## Rodada 28/12 — referências Vexos (reels em `referencias/reels2812/`)
 - T25 — Interface imersiva no estilo Vexos + checklist de polimento (17 itens) + correções do celular. Dono: B (Claude), branch `tarefa/T25-imersivo`. Spec: `orientacao/spec-T25.md`. status: done (28/12, merge por A; ver `handoff/T25.md`)
-- T26 — Blender: panoramas 360° dos cômodos (modo `pano`). Dono: AG (Antigravity), branch `tarefa/T26-pano`. Spec: `orientacao/spec-T26.md`. status: done (28/12, merge por A; 2ª passada T26b: olho no centro do cômodo)
+- T26 — Blender: panoramas 360° dos cômodos (modo `pano`). Dono: AG (Antigravity), branch `tarefa/T26-pano`. Spec: `orientacao/spec-T26.md`. status: done (28/12, merge por A; T26b em review na branch `tarefa/T26b-pano-centro`, ver `handoff/T26b.md`)
 - T27 — Visualizador 360° na etapa Ambientes (`src/Pano.jsx`, botão 360° na doca). Dono: A. status: código na main (28/12); no ar com a T26 (28/12).
 - T28 — 3D do tour mais realista: água, sombras suaves, névoa, noite e vento. Dono: B (Claude), branch `tarefa/T28-realismo-3d`. status: done (28/12, merge por A; pior FPS no PC 95 com o Blender rodando; ver `handoff/T28.md`)
 - T29 — Desempenho: vidro opaco em máquina fraca, Lighthouse, correções do 360° e `gravar_apresentacao.py` sem o tour. Dono: B (Claude), branch `tarefa/T29-desempenho`. status: done (28/12, merge e deploy por A; ver `handoff/T29.md`)

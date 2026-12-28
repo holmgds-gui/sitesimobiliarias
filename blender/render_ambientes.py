@@ -126,6 +126,29 @@ else:
     s.render.resolution_x, s.render.resolution_y = (4096, 2048) if pano else (1080, 1920) if retrato else (largura, largura * 9 // 16)
     exp0 = s.view_settings.exposure
     VENV_PY = r'F:\Projetos\Ferramentas\ComfyUI\venv\Scripts\python.exe'
+    if pano:
+        salas_dict = {slug(nome): Vector(((x0 + x1) / 2, (y0 + y1) / 2, f + 1.55)) for nome, x0, y0, x1, y1, f in salas()}
+        dirs16 = [Vector((math.cos(2 * math.pi * i / 16), math.sin(2 * math.pi * i / 16), 0)) for i in range(16)]
+        panos_meta = []
+        def pos_pano(cid, eye_orig_b, depsgraph):
+            eye = salas_dict[cid].copy() if cid in salas_dict else eye_orig_b.copy()
+            for _ in range(10):
+                push = Vector((0, 0, 0)); best_d = -1; best_dir = dirs16[0]
+                for d in dirs16:
+                    hit, loc, _, _, _, _ = s.ray_cast(depsgraph, eye, d)
+                    dist = (loc - eye).length if hit else 999.0
+                    if dist > best_d: best_d = dist; best_dir = d
+                    if hit and dist < 0.8:
+                        push += -d * (0.8 - dist)
+                hit_dn, loc_dn, _, _, _, _ = s.ray_cast(depsgraph, eye, Vector((0, 0, -1)))
+                moved = False
+                if push.length > 1e-4:
+                    eye += Vector((push.x, push.y, 0)); moved = True
+                if hit_dn and (eye - loc_dn).length < 1.25:
+                    eye += best_dir * 0.5; moved = True
+                if not moved: break
+            min_h = min(((s.ray_cast(depsgraph, eye, d)[1] - eye).length if s.ray_cast(depsgraph, eye, d)[0] else 999.0) for d in dirs16)
+            return eye, min_h
     for c in cams:
         cid = c['id']
         if pedidos and cid not in pedidos: continue
@@ -136,8 +159,16 @@ else:
         andares(c.get('modo', 'casa')); hora(c.get('hora', 'dia'))
         s.view_settings.exposure = exp0 + c.get('exposicao', 0)
         fov = fov_retrato(c['fov']) if retrato else c['fov']
-        alvo_three = [c['alvo'][0], c['eye'][1], c['alvo'][2]] if pano else c['alvo']
-        mirar(t2b(c['eye']), t2b(alvo_three), fov, pano=pano)
+        if pano:
+            depsgraph = bpy.context.evaluated_depsgraph_get()
+            eye_b, min_h = pos_pano(cid, t2b(c['eye']), depsgraph)
+            eye_three = b2t(eye_b)
+            alvo_three = [c['alvo'][0], eye_three[1], c['alvo'][2]]
+            yaw = round(math.atan2(-(alvo_three[0] - eye_three[0]), -(alvo_three[2] - eye_three[2])), 4)
+            panos_meta.append({'id': cid, 'eye': eye_three, 'yaw': yaw})
+            mirar(eye_b, t2b(alvo_three), fov, pano=True)
+        else:
+            mirar(t2b(c['eye']), t2b(c['alvo']), fov, pano=False)
         destino = os.path.join(pasta, cid + '.jpg')
         s.render.filepath = destino
         bpy.ops.render.render(write_still=True)
@@ -148,5 +179,9 @@ else:
                 "from PIL import Image; import sys; "
                 "Image.open(sys.argv[1]).resize((2048, 1024), Image.Resampling.LANCZOS).save(sys.argv[2], quality=80, optimize=True)",
                 destino, dest_m], check=True)
-        print(f"{'PANO' if pano else 'FOTO'} {cid}: {time.time() - t0:.0f}s", flush=True)
+        extra = f" (eye={eye_three}, min_h={min_h:.2f}m)" if pano else ""
+        print(f"{'PANO' if pano else 'FOTO'} {cid}: {time.time() - t0:.0f}s{extra}", flush=True)
+    if pano and not pedidos:
+        with open(os.path.join(SITE, 'src', 'panos.json'), 'w', encoding='utf-8') as f:
+            json.dump(panos_meta, f, indent=2, ensure_ascii=False)
     andares('casa'); hora('dia'); s.view_settings.exposure = exp0

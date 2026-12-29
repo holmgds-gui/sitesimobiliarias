@@ -1,6 +1,6 @@
 # Próxima sessão — leia isto primeiro
 
-Última atualização: 10/12/2026
+Última atualização: 28/12/2026
 
 ## Contexto rápido
 - Negócio do usuário: sites 3D interativos para imobiliárias. Orçamento ~US$50/mês. Iniciante em Three.js. Fala PT-BR, prefere passos curtos.
@@ -44,6 +44,19 @@ cd "F:\Projetos\Imobiliarias\Site para imobiliarias\site-sobrado"; npm run deplo
   - A IA nas verticais é a T6, em andamento.
 - **Ideia guardada:** o usuário tem 4,5 créditos no Higgsfield (vídeo = 35, imagem = 0,75). Não gastar sem os vídeos de referência que ele mencionou.
 - **No ar:** versão 58e5c57b.
+
+## v10 (28/12/2026): estilo Vexos, 360°, sem Tour 3D
+- **Referências:** 6 reels novos em `referencias/reels2812/` (análise no `Guia de design - referencias dos reels.md`). Modelo: Vexos (imagem de borda a borda, vidro, 360° por cômodo, transições de cinema; tudo pré-renderizado).
+- **No ar (versão ca2b69ad):**
+  - T25/T30: interface imersiva (vidro escuro, acento `#ffb27d`, títulos Marcellus), respiro no celular (2 blocos no rodapé) e no PC.
+  - T26/T26b/T33 + T27/T32: 17 panoramas 360° (`render_ambientes.py -- pano`, olho no centro do cômodo, fora de móveis) em `public/ambientes/pano/` (+ `m/` 2048 px), `src/panos.json`; visualizador `src/Pano.jsx` (botão 360° na doca) com pontos para andar entre cômodos.
+  - **Tour 3D removido** (pedido do dono): Palco/Cena/tour.js ficam no repo, fora do pacote. JS inicial ~80 KB gzip.
+  - T31: vídeos de transição na resolução das fotos (aproximação 2560×1440 / 1080×1920; cortes 1920×1080 / 1280×720, GOP 24). **Os .mp4 são ignorados pelo git:** depois de um render, copie-os da worktree para `site-sobrado/public/video/` antes do deploy. T32: fotos em alta nas pontas dos vídeos.
+  - T29: vidro opaco em máquina fraca; Lighthouse mobile 99–100.
+- **Ferramenta:** `ferramentas/prints_etapas.py <url> <saida.jpg> cel|pc` (celular emulado de verdade via CDP; `--window-size` do Edge não emula celular).
+- **Orca:** repo id `a3669cc8…` (o `b389f93f` é a cópia antiga do D:). Antigravity com `--model gemini-4-hydrogen`.
+- **Prazo estimado (respondido ao dono):** casa com fotos e plantas reais ≈ 1 dia; a 1ª ≈ 1,5–2 dias (separar o que é do sobrado: cameras.json, comodos.json, vídeos); com modelagem no Blender +2–4 dias.
+- **Pendências:** testar em celular real e Safari; vídeos maiores no 4G (abertura do celular 3,6 MB); fazer o template para um 2º imóvel real.
 
 ## Onde fica tudo (desde 13/12/2026, no SSD M.2 F:)
 - Projeto (repo git): `F:\Projetos\Imobiliarias\Site para imobiliarias` (no Orca: repo `a3669cc8…`). O antigo `D:\Claude\Site para imobiliarias` é só **cópia de segurança**: não use.

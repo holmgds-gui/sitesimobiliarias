@@ -232,4 +232,4 @@ Tarefas enviadas pelo A direto aos agentes, pelo Orca. Cada agente roda na próp
 - T30 — Mais respiro no celular e no PC; vidro que não desfocava no build corrigido. Dono: B (Claude), branch `tarefa/T29-desempenho` (a mesma da T29). status: done (28/12, merge e deploy por A; ver `handoff/T30.md`)
 - T32 — Transições sem perda de nitidez (fotos em alta nas pontas dos vídeos) + pontos para andar dentro do 360°. Dono: B (Claude). status: done (28/12, merge e deploy por A; ver `handoff/T32.md`)
 - T31 — Vídeos de transição na mesma resolução das fotos (pedido do dono). Dono: AG, branch `tarefa/T31-videos-hd`. status: done (28/12, merge e deploy por A; ver `handoff/T31.md`)
-- T33 — 360°: olho das suítes fora da cama + Suíte 03 ligada no mapa de caminhos (pontos de navegação). Dono: AG, branch `tarefa/T33-suites-360`. status: review (ver `handoff/T33.md`)
+- T33 — 360°: olho das suítes fora da cama + Suíte 03 ligada no mapa de caminhos (pontos de navegação). Dono: AG, branch `tarefa/T33-suites-360`. status: done (28/12, merge e deploy por A; ver `handoff/T33.md`)

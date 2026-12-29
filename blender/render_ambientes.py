@@ -127,11 +127,31 @@ else:
     exp0 = s.view_settings.exposure
     VENV_PY = r'F:\Projetos\Ferramentas\ComfyUI\venv\Scripts\python.exe'
     if pano:
-        salas_dict = {slug(nome): Vector(((x0 + x1) / 2, (y0 + y1) / 2, f + 1.55)) for nome, x0, y0, x1, y1, f in salas()}
+        salas_box = {slug(nome): (x0, y0, x1, y1, f) for nome, x0, y0, x1, y1, f in salas()}
         dirs16 = [Vector((math.cos(2 * math.pi * i / 16), math.sin(2 * math.pi * i / 16), 0)) for i in range(16)]
         panos_meta = []
         def pos_pano(cid, eye_orig_b, depsgraph):
-            eye = salas_dict[cid].copy() if cid in salas_dict else eye_orig_b.copy()
+            if cid in salas_box:
+                x0, y0, x1, y1, f = salas_box[cid]
+                cx, cy, cz = (x0 + x1) / 2, (y0 + y1) / 2, f + 1.55
+                pts = []
+                nx, ny = int((x1 - x0) / 0.25) + 1, int((y1 - y0) / 0.25) + 1
+                for ix in range(-nx, nx + 1):
+                    for iy in range(-ny, ny + 1):
+                        x, y = cx + ix * 0.25, cy + iy * 0.25
+                        if x0 <= x <= x1 and y0 <= y <= y1:
+                            pts.append(((x - cx) ** 2 + (y - cy) ** 2, x, y))
+                pts.sort()
+                for _, x, y in pts:
+                    p = Vector((x, y, cz))
+                    ok_dn, loc_dn, _, _, _, _ = s.ray_cast(depsgraph, p, Vector((0, 0, -1)))
+                    if not ok_dn or loc_dn.z > f + 0.20 or loc_dn.z < f - 0.10: continue
+                    min_h = min(((s.ray_cast(depsgraph, p, d)[1] - p).length if s.ray_cast(depsgraph, p, d)[0] else 999.0) for d in dirs16)
+                    if min_h >= 0.8:
+                        return p, min_h
+                eye = Vector((cx, cy, cz))
+            else:
+                eye = eye_orig_b.copy()
             for _ in range(10):
                 push = Vector((0, 0, 0)); best_d = -1; best_dir = dirs16[0]
                 for d in dirs16:
@@ -181,7 +201,14 @@ else:
                 destino, dest_m], check=True)
         extra = f" (eye={eye_three}, min_h={min_h:.2f}m)" if pano else ""
         print(f"{'PANO' if pano else 'FOTO'} {cid}: {time.time() - t0:.0f}s{extra}", flush=True)
-    if pano and not pedidos:
-        with open(os.path.join(SITE, 'src', 'panos.json'), 'w', encoding='utf-8') as f:
-            json.dump(panos_meta, f, indent=2, ensure_ascii=False)
+    if pano and panos_meta:
+        panos_path = os.path.join(SITE, 'src', 'panos.json')
+        if pedidos and os.path.isfile(panos_path):
+            atual = json.load(open(panos_path, encoding='utf-8'))
+            por_id = {p['id']: p for p in panos_meta}
+            panos_out = [por_id.get(p['id'], p) for p in atual]
+        else:
+            panos_out = panos_meta
+        with open(panos_path, 'w', encoding='utf-8') as f:
+            json.dump(panos_out, f, indent=2, ensure_ascii=False)
     andares('casa'); hora('dia'); s.view_settings.exposure = exp0

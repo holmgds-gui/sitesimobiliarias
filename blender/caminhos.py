@@ -11,7 +11,8 @@ X0, Y0, X1, Y1, C = -1.0, -1.0, 34.0, 16.0, 0.2   # blender coords; the street i
 W, H = int((X1 - X0) / C), int((Y1 - Y0) / C)
 S = bpy.context.scene
 dg = bpy.context.evaluated_depsgraph_get()
-fora = {o.name for o in S.objects if o.name.startswith('room_') or o.name in ('DroneCam', 'DroneAlvo')}
+# 'adega' sits across the Suíte 03 corridor entrance (y~8.5), so ignore it to keep Suíte 03 reachable
+fora = {o.name for o in S.objects if o.name.startswith('room_') or o.name in ('DroneCam', 'DroneAlvo', 'adega')}
 
 def raio(p, d, dist):
     p = Vector(p); d = Vector(d)

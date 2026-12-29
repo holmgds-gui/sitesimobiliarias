@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CAMS, COMODOS, ETIQUETAS, IMOVEL, camDe, m2 } from './dados'
-import { CALMO, FADE, RETRATO, carregarVideo, decodificada, pontas } from './midia'
+import { CALMO, FADE, MOBILE, RETRATO, carregarVideo, decodificada, pontas } from './midia'
 import { Popup, areaInterna, centro, projetar } from './PlantaInterativa'
 import { Icon } from './Secoes'
 
@@ -38,7 +38,7 @@ export function Abertura({ onFim }) {
     <div className={'abertura' + (some ? ' some' : '')} style={{ '--dur': `${some}ms` }}>
       {/* the poster is its own image (the first paint and LCP); it stays over the video until that one moves */}
       <video ref={v} muted playsInline preload="none" aria-hidden="true" />
-      <img ref={poster} className={andou ? 'some' : ''} src="/video/inicio.jpg" alt="" fetchPriority="high" />
+      <img ref={poster} className={andou ? 'some' : ''} src={MOBILE ? '/video/inicio_celular.jpg' : '/video/inicio.jpg'} alt="" fetchPriority="high" /> {/* = 1st frame of the video carregarVideo picks */}
       <button className="vidro pilula pular" onClick={() => fim.current(400)}>Pular</button>
     </div>
   )
